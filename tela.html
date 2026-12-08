@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- O link aberto leva o token no fragmento (#link=…): não vazar pelo Referer. -->
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#000000" />
+    <title>Névoa de Guerra · tela</title>
+    <link rel="icon" href="/icone.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/client/ver/estilo.css" />
+    <link rel="stylesheet" href="/src/client/tela/estilo.css" />
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="espera" hidden><p id="esperaTexto"></p></div>
+    <section id="parear" hidden>
+      <h1>Névoa de Guerra</h1>
+      <p>Para mostrar o mapa nesta tela, o mestre digita este código em <b>Conta → Telas</b>:</p>
+      <div id="codigo" class="codigo"></div>
+      <div id="qr" class="qr" aria-label="QR code para parear esta tela"></div>
+      <p class="mut">
+        Ou aponte a câmera do celular do mestre para o QR code. O código vale 10 minutos.
+      </p>
+    </section>
+    <div id="zc">
+      <button id="zi" title="Aproximar">+</button><button id="zo" title="Afastar">−</button
+      ><button id="zr" title="Voltar ao enquadramento do mestre">⟲</button
+      ><button id="tela" title="Tela cheia">⛶</button>
+    </div>
+    <script type="module" src="/src/client/tela/main.ts"></script>
+  </body>
+</html>

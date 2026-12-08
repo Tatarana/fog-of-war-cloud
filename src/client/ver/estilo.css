@@ -49,6 +49,9 @@ canvas {
   opacity: 0.35;
   transition: opacity 0.2s;
 }
+#zc[hidden] {
+  display: none;
+}
 #zc:hover {
   opacity: 1;
 }

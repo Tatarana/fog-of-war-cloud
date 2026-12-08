@@ -6,7 +6,7 @@ O mestre controla o mapa no notebook. Uma ou mais TVs e monitores, além dos tab
 
 > **Status:** fase 1 em andamento. O editor do mestre (o da v1, reescrito em TypeScript sobre o motor portado) roda em `/` como PWA: salva no navegador, pode ser instalado como app e abre sem internet. Falta publicar no ambiente de preview, o que depende da conta Cloudflare do grupo. A página de diagnóstico do ambiente ficou em `/diagnostico.html`.
 >
-> **Fase 2 em andamento:** sessões, login de desenvolvimento, login Google (pronto; falta o client OAuth do grupo), campanhas, membros, convites e a transmissão ao vivo do editor para o tablet do jogador (`/ver.html`) já funcionam. Faltam o pareamento das TVs e o link aberto.
+> **Fase 2 concluída:** login (desenvolvimento e Google, que só espera o client OAuth do grupo), campanhas, convites, transmissão ao vivo do editor, visão do jogador (`/ver.html`), TVs pareadas por código e QR (`/tela.html`) e o link aberto de emergência. Próximo: fase 3 (mapas na nuvem).
 
 ## Começando
 

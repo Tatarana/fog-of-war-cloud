@@ -28,7 +28,7 @@ function serviceWorker(): Plugin {
           !f.startsWith('.') &&
           !f.endsWith('.map') &&
           !f.endsWith('.html') &&
-          !/^assets\/(diagnostico|conta|ver)-/.test(f),
+          !/^assets\/(diagnostico|conta|ver|tela)-/.test(f),
       );
       const arquivos = ['/', ...doEditor.map((f) => '/' + f), ...PUBLICOS];
       const modelo = readFileSync(resolve(import.meta.dirname, 'src/sw/sw.js'), 'utf8');
@@ -59,6 +59,7 @@ export default defineConfig({
             diagnostico: resolve(import.meta.dirname, 'diagnostico.html'),
             conta: resolve(import.meta.dirname, 'conta.html'),
             ver: resolve(import.meta.dirname, 'ver.html'),
+            tela: resolve(import.meta.dirname, 'tela.html'),
           },
         },
       },

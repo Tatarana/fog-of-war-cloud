@@ -153,3 +153,14 @@ a.acao {
   text-decoration: none;
   font-size: 0.9rem;
 }
+
+.qr svg {
+  width: 180px;
+  height: auto;
+  margin-top: 8px;
+  border-radius: 6px;
+}
+.alerta {
+  color: #ff8a7a;
+  font-weight: bold;
+}

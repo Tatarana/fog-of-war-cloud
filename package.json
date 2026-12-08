@@ -44,6 +44,7 @@
     "workerd@1.20261203.1": true
   },
   "dependencies": {
-    "arctic": "^3.7.0"
+    "arctic": "^3.7.0",
+    "uqr": "^0.1.3"
   }
 }

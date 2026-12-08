@@ -197,7 +197,7 @@ GOOGLE_CLIENT_SECRET=
 | TV ou tablet na rede local     | `npm run dev -- --host` e abrir `http://<IP-do-PC>:5173`                                 | Fora de "contexto seguro": sem Service Worker (PWA) e sem login Google. Para TVs, que só usam WebSocket + canvas, basta. Pode ser preciso liberar a porta 5173 no Firewall do Windows |
 | Qualquer dispositivo com HTTPS | `npm run tunnel` (com `npm run dev` rodando) e abrir a URL `https://….trycloudflare.com` | URL temporária. Login Google indisponível (use o login de dev). Requer internet                                                                                                       |
 
-Na fase 2, o pareamento de tela e o modo "link aberto" vão funcionar nos três cenários.
+O pareamento de tela (`/tela.html` na TV) e o link aberto funcionam nos três cenários. Pela rede local por IP (HTTP), a TV deve parear e assistir normalmente, porque usa o próprio token e não o cookie de login (ainda não testado numa TV real).
 
 ## 10. Ambientes
 

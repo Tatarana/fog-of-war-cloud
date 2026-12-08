@@ -1,0 +1,41 @@
+/* Tela pareada (TV): tela de pareamento grande, legível do sofá. */
+#parear {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  padding: 24px;
+  background: #14110d;
+}
+#parear[hidden] {
+  display: none;
+}
+#parear h1 {
+  margin: 0;
+  font-weight: 400;
+  color: #c39a3c;
+  font-size: clamp(1.4rem, 3vw, 2.4rem);
+}
+#parear p {
+  margin: 0;
+  font-size: clamp(1rem, 2vw, 1.4rem);
+  max-width: 40em;
+}
+.codigo {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: clamp(3rem, 12vw, 8rem);
+  letter-spacing: 0.15em;
+  color: #fff;
+}
+.qr svg {
+  width: clamp(160px, 26vh, 320px);
+  height: auto;
+  border-radius: 8px;
+}
+.mut {
+  color: #a89674;
+}

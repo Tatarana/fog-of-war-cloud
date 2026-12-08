@@ -23,6 +23,10 @@ import {
 
 export const HEADER_PAPEL = 'X-Nevoa-Papel';
 export const HEADER_USUARIO = 'X-Nevoa-Usuario';
+/** Tela pareada (id) ou 'link' (link aberto). */
+export const HEADER_TELA = 'X-Nevoa-Tela';
+/** Subprotocolo a devolver na resposta (as telas mandam o token no subprotocolo). */
+export const HEADER_PROTOCOLO = 'X-Nevoa-Protocolo';
 
 type Papel = PapelAoVivo | 'diagnostico';
 
@@ -66,6 +70,11 @@ export class Mesa extends DurableObject<Env> {
     const { 0: cliente, 1: servidor } = new WebSocketPair();
     const tags = [`papel:${papel}`];
     if (usuarioId) tags.push(`usuario:${usuarioId}`);
+    const tela = request.headers.get(HEADER_TELA);
+    if (papel === 'tela') {
+      if (!tela) return new Response('Tela sem identificação.', { status: 400 });
+      tags.push(tela === 'link' ? 'link' : `tela:${tela}`);
+    }
     this.ctx.acceptWebSocket(servidor, tags);
     servidor.serializeAttachment({ papel, usuarioId } satisfies Anexo);
 
@@ -82,7 +91,12 @@ export class Mesa extends DurableObject<Env> {
       if (frame) servidor.send(frame);
     }
     this.avisarPresenca();
-    return new Response(null, { status: 101, webSocket: cliente });
+    const protocolo = request.headers.get(HEADER_PROTOCOLO);
+    return new Response(null, {
+      status: 101,
+      webSocket: cliente,
+      ...(protocolo ? { headers: { 'Sec-WebSocket-Protocol': protocolo } } : {}),
+    });
   }
 
   override async webSocketMessage(ws: WebSocket, mensagem: string | ArrayBuffer): Promise<void> {
@@ -215,6 +229,20 @@ export class Mesa extends DurableObject<Env> {
   /** A imagem está no frame atual? (allowlist de download, §5.4) */
   async imagemPermitida(hash: string): Promise<boolean> {
     return (await this.ctx.storage.get<string>('imagem')) === hash;
+  }
+
+  /** Derruba na hora a conexão de uma tela revogada. */
+  desconectarTela(telaId: string): number {
+    const lista = this.ctx.getWebSockets(`tela:${telaId}`);
+    for (const ws of lista) ws.close(4003, 'Esta tela foi desconectada pelo mestre.');
+    return lista.length;
+  }
+
+  /** Derruba quem entrou pelo link aberto (desligado ou trocado). */
+  desconectarLink(): number {
+    const lista = this.ctx.getWebSockets('link');
+    for (const ws of lista) ws.close(4003, 'O link aberto foi desligado ou trocado.');
+    return lista.length;
   }
 
   /** Derruba na hora as conexões de um usuário removido da campanha. */

@@ -14,6 +14,16 @@ import { baixarImagem, conectarAoVivo, enviarImagem } from './ao-vivo';
 import { ambienteDeDesenvolvimento, entrarDev, listarUsuariosDev } from './dev';
 import { googleConfigurado, iniciarGoogle, retornoGoogle } from './google';
 import { ErroHttp, encontrarRota, erro, json, origemPermitida, rota, type Rota } from './http';
+import {
+  alternarLinkAberto,
+  confirmarTela,
+  conectarTela,
+  estadoDaTela,
+  imagemParaTela,
+  iniciarPareamento,
+  listarTelas,
+  revogarTela,
+} from './telas';
 import { cookieApagado, revogarSessao, revogarTodas, sessaoAtual } from './sessoes';
 
 import { HEADER_PAPEL } from './mesa';
@@ -74,6 +84,18 @@ const AUTENTICADAS: Rota<Contexto>[] = [
   rota('GET', '/api/campanhas/:id/imagens/:hash', ({ env, usuario }, p) =>
     baixarImagem(env, p['id']!, p['hash']!, usuario),
   ),
+  rota('GET', '/api/campanhas/:id/telas', ({ env, usuario }, p) =>
+    listarTelas(env, p['id']!, usuario),
+  ),
+  rota('POST', '/api/campanhas/:id/telas', ({ env, req, usuario }, p) =>
+    confirmarTela(env, req, p['id']!, usuario),
+  ),
+  rota('DELETE', '/api/campanhas/:id/telas/:tela', ({ env, usuario }, p) =>
+    revogarTela(env, p['id']!, p['tela']!, usuario),
+  ),
+  rota('POST', '/api/campanhas/:id/link-aberto', ({ env, req, usuario }, p) =>
+    alternarLinkAberto(env, req, p['id']!, usuario),
+  ),
   rota('GET', '/api/convites/:token', ({ env, usuario }, p) =>
     verConvite(env, p['token']!, usuario),
   ),
@@ -96,6 +118,14 @@ async function atender(req: Request, env: Env): Promise<Response> {
   if (pathname === '/api/auth/google/callback' && req.method === 'GET')
     return retornoGoogle(env, req, url);
   if (pathname === '/api/auth/dev/entrar' && req.method === 'POST') return entrarDev(env, req, url);
+
+  // Telas: autenticadas pelo próprio token (sem sessão de usuário).
+  if (pathname === '/api/telas/pareamentos' && req.method === 'POST')
+    return iniciarPareamento(env, req);
+  if (pathname === '/api/telas/eu' && req.method === 'GET') return estadoDaTela(env, req);
+  if (pathname === '/api/telas/ao-vivo' && req.method === 'GET') return conectarTela(env, req);
+  const img = /^\/api\/telas\/imagens\/([^/]+)$/.exec(pathname);
+  if (img && req.method === 'GET') return imagemParaTela(env, req, img[1]!);
 
   // Sala de diagnóstico (fase 0): só no ambiente local, sem login.
   if (pathname === `/api/mesas/${MESA_DIAGNOSTICO}/ws`) {

@@ -2,6 +2,7 @@
  * Página de conta (fase 2): entrar, ver e criar campanhas, convidar pessoas e aceitar convites.
  * Link de convite: /conta.html?convite=<token>.
  */
+import { renderSVG } from 'uqr';
 import type {
   CampanhaResumo,
   InfoConvite,
@@ -192,6 +193,153 @@ async function carregarMembros(c: CampanhaResumo, destino: HTMLElement): Promise
   destino.replaceChildren(el('h3', 'Membros'), ul);
 }
 
+/* ---------- telas e link aberto ---------- */
+
+interface ListaTelas {
+  telas: { id: string; nome: string; ultimoAcesso: number | null }[];
+  linkAberto: boolean;
+}
+
+/** QR code (SVG gerado pela biblioteca a partir do texto). */
+function qr(texto: string): HTMLDivElement {
+  const d = el('div', '', 'qr');
+  d.innerHTML = renderSVG(texto, { border: 2 });
+  return d;
+}
+
+function mostrarLink(token: string, destino: HTMLElement): void {
+  const link = `${location.origin}/tela.html#link=${token}`;
+  const copiar = el('button', 'Copiar link');
+  copiar.onclick = async () => {
+    await navigator.clipboard.writeText(link);
+    copiar.textContent = 'Copiado ✓';
+  };
+  destino.replaceChildren(
+    el(
+      'p',
+      'Abra este link (ou o QR code) na TV. Quem tiver o link vê o mapa, como as telas pareadas.',
+      'mut',
+    ),
+    el('div', link, 'link'),
+    copiar,
+    qr(link),
+  );
+}
+
+async function carregarTelas(c: CampanhaResumo, destino: HTMLElement): Promise<void> {
+  const dados = await api<ListaTelas>(`/api/campanhas/${c.id}/telas`);
+  const ul = el('ul', '', 'membros');
+  for (const t of dados.telas) {
+    const visto = t.ultimoAcesso ? new Date(t.ultimoAcesso).toLocaleString('pt-BR') : 'nunca';
+    const li = el('li', `${t.nome} · último acesso: ${visto}`);
+    const rem = el('button', 'desconectar');
+    rem.onclick = async () => {
+      if (!confirm(`Desconectar a tela "${t.nome}"? Ela precisará ser pareada de novo.`)) return;
+      try {
+        await api(`/api/campanhas/${c.id}/telas/${t.id}`, 'DELETE');
+        await carregarTelas(c, destino);
+      } catch (e) {
+        avisar((e as Error).message);
+      }
+    };
+    li.append(rem);
+    ul.append(li);
+  }
+  if (!dados.telas.length) ul.append(el('li', 'Nenhuma tela pareada.', 'mut'));
+
+  // Parear: o código aparece na TV (abra /tela.html nela).
+  const form = el('form', '', 'linha');
+  const codigo = el('input');
+  codigo.placeholder = 'Código da TV (6 dígitos)';
+  codigo.inputMode = 'numeric';
+  codigo.maxLength = 7;
+  const nome = el('input');
+  nome.placeholder = 'Nome (ex.: TV da sala)';
+  nome.maxLength = 40;
+  form.append(codigo, nome, el('button', 'Parear'));
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/campanhas/${c.id}/telas`, 'POST', { codigo: codigo.value, nome: nome.value });
+      await carregarTelas(c, destino);
+    } catch (erro) {
+      avisar((erro as Error).message);
+    }
+  };
+
+  // Link aberto (emergência).
+  const linkInfo = el('div');
+  const linha = el('div', '', 'linha');
+  const estadoLink = el(
+    'span',
+    dados.linkAberto ? 'Link aberto: LIGADO' : 'Link aberto: desligado',
+    dados.linkAberto ? 'alerta' : 'mut',
+  );
+  const alternar = async (ligado: boolean): Promise<void> => {
+    try {
+      const r = await api<{ token: string | null }>(`/api/campanhas/${c.id}/link-aberto`, 'POST', {
+        ligado,
+      });
+      await carregarTelas(c, destino);
+      if (r.token) mostrarLink(r.token, destino.querySelector<HTMLElement>('.link-info')!);
+    } catch (e) {
+      avisar((e as Error).message);
+    }
+  };
+  const ligar = el('button', dados.linkAberto ? 'Gerar novo link' : 'Ligar link aberto');
+  ligar.title =
+    'Emergência: libera qualquer aparelho com o link, sem pareamento. Gerar outro derruba o anterior.';
+  ligar.onclick = () => void alternar(true);
+  linha.append(estadoLink, ligar);
+  if (dados.linkAberto) {
+    const desligar = el('button', 'Desligar');
+    desligar.onclick = () => void alternar(false);
+    linha.append(desligar);
+  }
+  linkInfo.className = 'link-info';
+  destino.replaceChildren(
+    el('h3', 'Telas'),
+    ul,
+    el('p', 'Na TV, abra /tela.html: ela mostra um código para digitar aqui.', 'mut'),
+    form,
+    linha,
+    linkInfo,
+  );
+}
+
+/** /conta.html?parear=<código>: vindo do QR code da TV. */
+function mostrarPareamento(eu: RespostaEu, codigo: string): void {
+  const minhas = eu.campanhas.filter((c) => c.papel !== 'jogador');
+  if (!minhas.length) return;
+  $('parearSec').hidden = false;
+  $('parearCodigo').textContent = codigo;
+  const sel = $<HTMLSelectElement>('parearCampanha');
+  sel.replaceChildren(
+    ...minhas.map((c) => {
+      const o = el('option', c.nome);
+      o.value = c.id;
+      return o;
+    }),
+  );
+  const b = $<HTMLButtonElement>('parearOk');
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      await api(`/api/campanhas/${sel.value}/telas`, 'POST', {
+        codigo,
+        nome: $<HTMLInputElement>('parearNome').value,
+      });
+      history.replaceState(null, '', '/conta.html');
+      $('parearSec').hidden = true;
+      avisar(null);
+      alert('Tela pareada. Ela já pode receber a transmissão.');
+    } catch (e) {
+      avisar((e as Error).message);
+      b.disabled = false;
+    }
+  };
+}
+
 function cartao(c: CampanhaResumo): HTMLLIElement {
   const li = el('li', '', 'campanha');
   const topo = el('div', '', 'topo');
@@ -218,7 +366,11 @@ function cartao(c: CampanhaResumo): HTMLLIElement {
   const bv = el('button', 'Ver membros');
   bv.onclick = () => void carregarMembros(c, membros).catch((e: Error) => avisar(e.message));
   acoes.append(bv);
-  det.append(acoes, resultado, membros);
+  const telas = el('div');
+  const bt = el('button', 'Telas');
+  bt.onclick = () => void carregarTelas(c, telas).catch((e: Error) => avisar(e.message));
+  acoes.append(bt);
+  det.append(acoes, resultado, membros, telas);
   li.append(det);
   return li;
 }
@@ -270,6 +422,8 @@ async function iniciar(): Promise<void> {
   };
   const token = tokenDoConvite();
   if (token) await mostrarConvite(token);
+  const parear = new URLSearchParams(location.search).get('parear');
+  if (parear && /^\d{6}$/.test(parear)) mostrarPareamento(eu, parear);
   mostrarCampanhas(eu);
 }
 

@@ -84,9 +84,15 @@ export async function baixarImagem(
   usuario: Usuario,
 ): Promise<Response> {
   await exigirPapel(env, id, usuario, ['dono', 'mestre', 'jogador']);
-  if (!HASH_VALIDO.test(hash) || !(await env.MESA.getByName(id).imagemPermitida(hash)))
+  if (!HASH_VALIDO.test(hash)) return erro(404, 'Imagem não encontrada.');
+  return servirImagem(env, id, hash);
+}
+
+/** Entrega a imagem do R2 se ela estiver no frame atual da campanha (quem chama já autorizou). */
+export async function servirImagem(env: Env, campanhaId: string, hash: string): Promise<Response> {
+  if (!(await env.MESA.getByName(campanhaId).imagemPermitida(hash)))
     return erro(404, 'Imagem não encontrada.');
-  const obj = await env.ARQUIVOS.get(chave(id, hash));
+  const obj = await env.ARQUIVOS.get(chave(campanhaId, hash));
   if (!obj) return erro(404, 'Imagem não encontrada.');
   return new Response(obj.body, {
     headers: {

@@ -284,18 +284,18 @@ O editor da v1 foi reescrito em módulos TypeScript sobre o motor. A marcação 
 - **Importação de `.nevoa`:** o editor já importa arquivos da v1. A campanha restrita (decisão 14, B-1) **não** pode ser importada aqui, nem no ambiente local nem no preview; ela só vai direto para produção, na fase 3.
 - **Falta para fechar a fase 1:** criar os recursos remotos de preview e o deploy por CI, que dependem da conta Cloudflare do grupo (decisão 13).
 
-### 6.3 Fase 2 em andamento
+### 6.3 Fase 2
 
-| Etapa                                                              | Situação                                                                  |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| Sessões (cookie `__Host-sessao`, hash no D1, 30 dias deslizantes)  | ✅ `src/worker/sessoes.ts`                                                |
-| CSRF (`Origin` obrigatório em toda alteração)                      | ✅ `src/worker/http.ts`                                                   |
-| Login de desenvolvimento com trava dupla                           | ✅ `src/worker/dev.ts`                                                    |
-| Campanhas, membros e convites (com auditoria em `eventos`)         | ✅ `src/worker/campanhas.ts`, página `/conta.html`                        |
-| Login Google (Arctic, PKCE, `state`, `nonce`, id_token verificado) | ✅ `src/worker/google.ts`, `id-token.ts`; falta o client OAuth do grupo   |
-| Sala ao vivo com papéis, frames filtrados e reconexão              | ✅ `src/worker/mesa.ts`, `ao-vivo.ts`, `src/client/editor/transmissao.ts` |
-| Pareamento de telas, link aberto e página `/tela`                  | A fazer (precisa de uma migration para os códigos pendentes)              |
-| Perfil jogador no tablet                                           | ✅ `/ver.html?campanha=<id>` (`src/client/ver`)                           |
+| Etapa                                                              | Situação                                                                      |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Sessões (cookie `__Host-sessao`, hash no D1, 30 dias deslizantes)  | ✅ `src/worker/sessoes.ts`                                                    |
+| CSRF (`Origin` obrigatório em toda alteração)                      | ✅ `src/worker/http.ts`                                                       |
+| Login de desenvolvimento com trava dupla                           | ✅ `src/worker/dev.ts`                                                        |
+| Campanhas, membros e convites (com auditoria em `eventos`)         | ✅ `src/worker/campanhas.ts`, página `/conta.html`                            |
+| Login Google (Arctic, PKCE, `state`, `nonce`, id_token verificado) | ✅ `src/worker/google.ts`, `id-token.ts`; falta o client OAuth do grupo       |
+| Sala ao vivo com papéis, frames filtrados e reconexão              | ✅ `src/worker/mesa.ts`, `ao-vivo.ts`, `src/client/editor/transmissao.ts`     |
+| Pareamento de telas, link aberto e página `/tela.html`             | ✅ `src/worker/telas.ts`, migration `0002_pareamentos.sql`, `src/client/tela` |
+| Perfil jogador no tablet                                           | ✅ `/ver.html?campanha=<id>` (`src/client/ver`)                               |
 
 - **Rotas da API:** `GET /api/eu`, `POST /api/sair`, `POST /api/sair-de-todos`, `POST /api/campanhas`, `GET /api/campanhas/:id`, `GET /api/campanhas/:id/membros`, `DELETE /api/campanhas/:id/membros/:usuario`, `POST /api/campanhas/:id/convites`, `GET /api/convites/:token`, `POST /api/convites/:token/aceitar`. Os formatos estão em `src/shared/api.ts`.
 - **Quem não é membro** recebe 404 (não 403), para não revelar que a campanha existe.
@@ -309,6 +309,14 @@ O editor da v1 foi reescrito em módulos TypeScript sobre o motor. A marcação 
   - Remover um membro derruba as conexões dele na hora (código 4003).
   - **Imagem do mapa:** `PUT /api/campanhas/:id/imagens` (dono/mestre; PNG, JPEG ou WebP conferido pelos bytes, até 20 MB) grava no R2 privado em `campanhas/<id>/ao-vivo/<sha256>`. `GET /api/campanhas/:id/imagens/:hash` só entrega a imagem do frame atual, a membros.
   - A sala de diagnóstico (`/api/mesas/diagnostico/ws`) agora só existe no ambiente local.
+- **Telas (TVs):**
+  - A TV abre `/tela.html`, gera o **próprio token** e envia só para receber um código de 6 dígitos (10 min). O banco guarda o hash; nem o pareamento nem a tela guardam o token em texto (tabela `pareamentos`, migration 0002).
+  - O mestre confirma em **Conta → Telas** (ou escaneia o QR da TV, que abre `/conta.html?parear=<código>`) e dá um nome. O código some ao ser usado.
+  - O token vai em `Authorization: Bearer` nas requisições e no **subprotocolo do WebSocket** (`nevoa, <token>`), que o navegador envia como header. Assim ele nunca aparece em URL nem em log de acesso. (A versão anterior deste documento previa o token "na primeira mensagem"; o subprotocolo dá a mesma proteção e deixa o Worker recusar a conexão antes de abrir a sala.)
+  - Rotas da TV: `POST /api/telas/pareamentos`, `GET /api/telas/eu` (200 pareada, 202 aguardando, 401 desconhecida ou revogada), `GET /api/telas/ao-vivo`, `GET /api/telas/imagens/:hash`.
+  - Rotas do mestre: `GET/POST /api/campanhas/:id/telas`, `DELETE /api/campanhas/:id/telas/:tela` (revoga e derruba na hora; a TV volta sozinha a mostrar um código novo).
+- **Link aberto:** `POST /api/campanhas/:id/link-aberto { ligado }`. Ligar devolve, uma única vez, o link `/tela.html#link=<token>` (o token fica no fragmento, que não vai ao servidor) e o QR. Ligar de novo gera outro link e derruba quem usava o anterior; desligar derruba todos. Telas pareadas continuam valendo nos dois modos.
+- **Quedas de conexão:** antes de reconectar, telas e jogadores conferem se o acesso continua valendo; se não, apagam o mapa da tela em vez de manter o último frame (nem todo proxy repassa o código de fechamento).
 - **Login Google:** `GET /api/auth/google?volta=/caminho` guarda `state`, verificador PKCE e `nonce` num cookie `__Host-oauth` de 10 minutos e redireciona ao Google. O retorno (`/api/auth/google/callback`) confere o `state`, troca o código pelo Arctic e valida o `id_token` com as chaves públicas do Google (assinatura RS256, `iss`, `aud`, `exp`, `nonce`, `email_verified`). O primeiro login cria o usuário, sem campanha nenhuma; os seguintes atualizam nome e foto. O destino depois do login só aceita caminhos do próprio site. Sem `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` a rota responde 503 e o botão fica desligado.
 
 ## 7. Backlog e pendências
