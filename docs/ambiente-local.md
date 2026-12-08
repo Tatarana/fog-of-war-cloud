@@ -168,7 +168,7 @@ Duas opções, que podem coexistir. A página é **http://localhost:5173/conta.h
 
 1. No Google Cloud Console, crie um client OAuth "Web" **exclusivo de desenvolvimento** (separado do de produção).
 2. Cadastre o redirect `http://localhost:5173/api/auth/google/callback`. O Google aceita `http://localhost` para desenvolvimento.
-3. Preencha `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `.dev.vars`.
+3. Preencha `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `.dev.vars` e reinicie o `npm run dev`. O botão "Entrar com Google" da página de conta se liga sozinho; sem essas variáveis ele fica desligado.
 
 URLs do `cloudflared` (`*.trycloudflare.com`) mudam a cada execução e **não** servem como redirect do Google. Pelo túnel, use o login de desenvolvimento.
 

@@ -20,6 +20,8 @@ export default defineConfig({
                 DEV_LOGIN: '1',
                 ADMIN_EMAILS: 'dono@dev.local, Admin2@Dev.Local',
                 APP_URL: 'http://localhost',
+                GOOGLE_CLIENT_ID: 'cliente-teste.apps.googleusercontent.com',
+                GOOGLE_CLIENT_SECRET: 'segredo-teste',
               },
             },
           })),

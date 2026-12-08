@@ -64,6 +64,19 @@ const tokenDoConvite = (): string | null => new URLSearchParams(location.search)
 
 async function mostrarEntrada(): Promise<void> {
   $('entrar').hidden = false;
+  const google = $<HTMLButtonElement>('google');
+  try {
+    const p = await api<{ google: boolean }>('/api/auth/provedores');
+    google.disabled = !p.google;
+    $('googleOff').hidden = p.google;
+  } catch {
+    $('googleOff').hidden = false;
+  }
+  google.onclick = () => {
+    // Volta para esta mesma página (com o convite, se houver) depois do login.
+    const volta = location.pathname + location.search;
+    location.href = `/api/auth/google?volta=${encodeURIComponent(volta)}`;
+  };
   try {
     const usuarios = await api<UsuarioDev[]>('/api/auth/dev');
     const caixa = $('devUsuarios');
@@ -228,6 +241,12 @@ function mostrarCampanhas(eu: RespostaEu): void {
 /* ---------- início ---------- */
 
 async function iniciar(): Promise<void> {
+  const params = new URLSearchParams(location.search);
+  if (params.get('erro') === 'google') {
+    avisar('Não foi possível entrar com o Google. Tente de novo.');
+    params.delete('erro');
+    history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : ''));
+  }
   let eu: RespostaEu;
   try {
     eu = await api<RespostaEu>('/api/eu');

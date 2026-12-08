@@ -11,6 +11,7 @@ import {
   verConvite,
 } from './campanhas';
 import { entrarDev, listarUsuariosDev } from './dev';
+import { googleConfigurado, iniciarGoogle, retornoGoogle } from './google';
 import { ErroHttp, encontrarRota, erro, json, origemPermitida, rota, type Rota } from './http';
 import { cookieApagado, revogarSessao, revogarTodas, sessaoAtual } from './sessoes';
 
@@ -77,6 +78,11 @@ async function atender(req: Request, env: Env): Promise<Response> {
 
   if (pathname === '/api/saude' && req.method === 'GET') return saude(env);
   if (pathname === '/api/auth/dev' && req.method === 'GET') return listarUsuariosDev(env, url);
+  if (pathname === '/api/auth/provedores' && req.method === 'GET')
+    return json({ google: googleConfigurado(env) });
+  if (pathname === '/api/auth/google' && req.method === 'GET') return iniciarGoogle(env, url);
+  if (pathname === '/api/auth/google/callback' && req.method === 'GET')
+    return retornoGoogle(env, req, url);
   if (pathname === '/api/auth/dev/entrar' && req.method === 'POST') return entrarDev(env, req, url);
 
   const ws = /^\/api\/mesas\/([^/]+)\/ws$/.exec(pathname);

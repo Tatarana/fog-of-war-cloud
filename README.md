@@ -6,7 +6,7 @@ O mestre controla o mapa no notebook. Uma ou mais TVs e monitores, além dos tab
 
 > **Status:** fase 1 em andamento. O editor do mestre (o da v1, reescrito em TypeScript sobre o motor portado) roda em `/` como PWA: salva no navegador, pode ser instalado como app e abre sem internet. Falta publicar no ambiente de preview, o que depende da conta Cloudflare do grupo. A página de diagnóstico do ambiente ficou em `/diagnostico.html`.
 >
-> **Fase 2 em andamento:** sessões, login de desenvolvimento, campanhas, membros e convites já funcionam (página `/conta.html`). Faltam o login Google, a sala ao vivo com papéis e as telas.
+> **Fase 2 em andamento:** sessões, login de desenvolvimento, login Google (pronto; falta o client OAuth do grupo), campanhas, membros e convites já funcionam (página `/conta.html`). Faltam a sala ao vivo com papéis e as telas.
 
 ## Começando
 

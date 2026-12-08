@@ -286,21 +286,22 @@ O editor da v1 foi reescrito em módulos TypeScript sobre o motor. A marcação 
 
 ### 6.3 Fase 2 em andamento
 
-| Etapa                                                             | Situação                                                     |
-| ----------------------------------------------------------------- | ------------------------------------------------------------ |
-| Sessões (cookie `__Host-sessao`, hash no D1, 30 dias deslizantes) | ✅ `src/worker/sessoes.ts`                                   |
-| CSRF (`Origin` obrigatório em toda alteração)                     | ✅ `src/worker/http.ts`                                      |
-| Login de desenvolvimento com trava dupla                          | ✅ `src/worker/dev.ts`                                       |
-| Campanhas, membros e convites (com auditoria em `eventos`)        | ✅ `src/worker/campanhas.ts`, página `/conta.html`           |
-| Login Google (Arctic, PKCE, `state`, `nonce`)                     | A fazer. Callback em `/api/auth/google/callback`             |
-| Sala ao vivo com papéis, frames filtrados e reconexão             | A fazer                                                      |
-| Pareamento de telas, link aberto e página `/tela`                 | A fazer (precisa de uma migration para os códigos pendentes) |
-| Perfil jogador no tablet                                          | A fazer                                                      |
+| Etapa                                                              | Situação                                                                |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Sessões (cookie `__Host-sessao`, hash no D1, 30 dias deslizantes)  | ✅ `src/worker/sessoes.ts`                                              |
+| CSRF (`Origin` obrigatório em toda alteração)                      | ✅ `src/worker/http.ts`                                                 |
+| Login de desenvolvimento com trava dupla                           | ✅ `src/worker/dev.ts`                                                  |
+| Campanhas, membros e convites (com auditoria em `eventos`)         | ✅ `src/worker/campanhas.ts`, página `/conta.html`                      |
+| Login Google (Arctic, PKCE, `state`, `nonce`, id_token verificado) | ✅ `src/worker/google.ts`, `id-token.ts`; falta o client OAuth do grupo |
+| Sala ao vivo com papéis, frames filtrados e reconexão              | A fazer                                                                 |
+| Pareamento de telas, link aberto e página `/tela`                  | A fazer (precisa de uma migration para os códigos pendentes)            |
+| Perfil jogador no tablet                                           | A fazer                                                                 |
 
 - **Rotas da API:** `GET /api/eu`, `POST /api/sair`, `POST /api/sair-de-todos`, `POST /api/campanhas`, `GET /api/campanhas/:id`, `GET /api/campanhas/:id/membros`, `DELETE /api/campanhas/:id/membros/:usuario`, `POST /api/campanhas/:id/convites`, `GET /api/convites/:token`, `POST /api/convites/:token/aceitar`. Os formatos estão em `src/shared/api.ts`.
 - **Quem não é membro** recebe 404 (não 403), para não revelar que a campanha existe.
 - **Convites:** link `/conta.html?convite=<token>` (a página não envia `Referer`). Quem já é membro mantém o papel; o limite de usos é garantido por um `UPDATE` condicional.
 - **Bootstrap:** e-mails em `ADMIN_EMAILS` podem criar campanhas e viram donos delas.
+- **Login Google:** `GET /api/auth/google?volta=/caminho` guarda `state`, verificador PKCE e `nonce` num cookie `__Host-oauth` de 10 minutos e redireciona ao Google. O retorno (`/api/auth/google/callback`) confere o `state`, troca o código pelo Arctic e valida o `id_token` com as chaves públicas do Google (assinatura RS256, `iss`, `aud`, `exp`, `nonce`, `email_verified`). O primeiro login cria o usuário, sem campanha nenhuma; os seguintes atualizam nome e foto. O destino depois do login só aceita caminhos do próprio site. Sem `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` a rota responde 503 e o botão fica desligado.
 
 ## 7. Backlog e pendências
 
