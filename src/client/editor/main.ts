@@ -23,6 +23,7 @@ import { ligarTochas } from './paineis/tochas';
 import { ligarPonteiro, preencherTudo } from './ponteiro';
 import { ajustarVista, centroDaTela, renderizar, zoomEm } from './pintura';
 import { registrarServiceWorker } from './pwa';
+import { ligarTransmissao } from './transmissao';
 
 function ligarBarra(): void {
   const ferramentas = $('tools');
@@ -73,3 +74,4 @@ atualizarDesfazer();
 pedirArmazenamentoPersistente();
 void restaurarSessao();
 registrarServiceWorker();
+void ligarTransmissao();

@@ -286,21 +286,29 @@ O editor da v1 foi reescrito em módulos TypeScript sobre o motor. A marcação 
 
 ### 6.3 Fase 2 em andamento
 
-| Etapa                                                              | Situação                                                                |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| Sessões (cookie `__Host-sessao`, hash no D1, 30 dias deslizantes)  | ✅ `src/worker/sessoes.ts`                                              |
-| CSRF (`Origin` obrigatório em toda alteração)                      | ✅ `src/worker/http.ts`                                                 |
-| Login de desenvolvimento com trava dupla                           | ✅ `src/worker/dev.ts`                                                  |
-| Campanhas, membros e convites (com auditoria em `eventos`)         | ✅ `src/worker/campanhas.ts`, página `/conta.html`                      |
-| Login Google (Arctic, PKCE, `state`, `nonce`, id_token verificado) | ✅ `src/worker/google.ts`, `id-token.ts`; falta o client OAuth do grupo |
-| Sala ao vivo com papéis, frames filtrados e reconexão              | A fazer                                                                 |
-| Pareamento de telas, link aberto e página `/tela`                  | A fazer (precisa de uma migration para os códigos pendentes)            |
-| Perfil jogador no tablet                                           | A fazer                                                                 |
+| Etapa                                                              | Situação                                                                  |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| Sessões (cookie `__Host-sessao`, hash no D1, 30 dias deslizantes)  | ✅ `src/worker/sessoes.ts`                                                |
+| CSRF (`Origin` obrigatório em toda alteração)                      | ✅ `src/worker/http.ts`                                                   |
+| Login de desenvolvimento com trava dupla                           | ✅ `src/worker/dev.ts`                                                    |
+| Campanhas, membros e convites (com auditoria em `eventos`)         | ✅ `src/worker/campanhas.ts`, página `/conta.html`                        |
+| Login Google (Arctic, PKCE, `state`, `nonce`, id_token verificado) | ✅ `src/worker/google.ts`, `id-token.ts`; falta o client OAuth do grupo   |
+| Sala ao vivo com papéis, frames filtrados e reconexão              | ✅ `src/worker/mesa.ts`, `ao-vivo.ts`, `src/client/editor/transmissao.ts` |
+| Pareamento de telas, link aberto e página `/tela`                  | A fazer (precisa de uma migration para os códigos pendentes)              |
+| Perfil jogador no tablet                                           | ✅ `/ver.html?campanha=<id>` (`src/client/ver`)                           |
 
 - **Rotas da API:** `GET /api/eu`, `POST /api/sair`, `POST /api/sair-de-todos`, `POST /api/campanhas`, `GET /api/campanhas/:id`, `GET /api/campanhas/:id/membros`, `DELETE /api/campanhas/:id/membros/:usuario`, `POST /api/campanhas/:id/convites`, `GET /api/convites/:token`, `POST /api/convites/:token/aceitar`. Os formatos estão em `src/shared/api.ts`.
 - **Quem não é membro** recebe 404 (não 403), para não revelar que a campanha existe.
 - **Convites:** link `/conta.html?convite=<token>` (a página não envia `Referer`). Quem já é membro mantém o papel; o limite de usos é garantido por um `UPDATE` condicional.
 - **Bootstrap:** e-mails em `ADMIN_EMAILS` podem criar campanhas e viram donos delas.
+- **Sala ao vivo:**
+  - Entrada: `GET /api/campanhas/:id/ao-vivo` (WebSocket). O Worker confere sessão, papel e `Origin` e encaminha à sala com o papel em headers internos. Dono e mestre entram como mestre; `?como=jogador` deixa o mestre só assistir (no tablet dele).
+  - Protocolo em `src/shared/protocolo.ts`: o mestre envia `frame`, `fotos` e `pausa`; quem assiste recebe os mesmos; o mestre recebe `presenca` (quantos jogadores e telas estão conectados). Ping/pong é respondido pela Cloudflare sem acordar a sala.
+  - O **frame** leva a imagem do mapa por hash, a região enquadrada, a cobertura e a escuridão como PNG (lado maior de até 1024 px), as criaturas visíveis, os pins revelados (só onde a névoa está aberta) e os tokens dos jogadores. Criatura escondida, paredes, notas ocultas e textos de sala nunca entram. Um frame típico tem ~60 KB; o editor envia no máximo ~8 por segundo, só quando algo muda, e nada enquanto "congelar jogadores" estiver ligado.
+  - A sala guarda só o último frame, as fotos e o hash da imagem em uso (allowlist de download). Mensagens de quem só assiste são ignoradas; depois de 20, a conexão é derrubada. O mestre tem limite de 30 mensagens/s.
+  - Remover um membro derruba as conexões dele na hora (código 4003).
+  - **Imagem do mapa:** `PUT /api/campanhas/:id/imagens` (dono/mestre; PNG, JPEG ou WebP conferido pelos bytes, até 20 MB) grava no R2 privado em `campanhas/<id>/ao-vivo/<sha256>`. `GET /api/campanhas/:id/imagens/:hash` só entrega a imagem do frame atual, a membros.
+  - A sala de diagnóstico (`/api/mesas/diagnostico/ws`) agora só existe no ambiente local.
 - **Login Google:** `GET /api/auth/google?volta=/caminho` guarda `state`, verificador PKCE e `nonce` num cookie `__Host-oauth` de 10 minutos e redireciona ao Google. O retorno (`/api/auth/google/callback`) confere o `state`, troca o código pelo Arctic e valida o `id_token` com as chaves públicas do Google (assinatura RS256, `iss`, `aud`, `exp`, `nonce`, `email_verified`). O primeiro login cria o usuário, sem campanha nenhuma; os seguintes atualizam nome e foto. O destino depois do login só aceita caminhos do próprio site. Sem `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` a rota responde 503 e o botão fica desligado.
 
 ## 7. Backlog e pendências

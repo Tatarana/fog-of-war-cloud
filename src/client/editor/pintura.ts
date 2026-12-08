@@ -33,6 +33,7 @@ import {
 } from './estado';
 import { renderizarJogadores } from './janela-jogadores';
 import { conferirPinsEmBreve } from './paineis/notas';
+import { agendarFrame } from './transmissao';
 
 export const ICONE_PIN: Record<TipoPin, string> = {
   room: '📜',
@@ -228,6 +229,7 @@ export function redesenhar(): void {
   renderizar();
   renderizarJogadores();
   conferirPinsEmBreve();
+  agendarFrame();
 }
 
 const tela = (v: Vista, m: XY): XY => paraTela(v, m);

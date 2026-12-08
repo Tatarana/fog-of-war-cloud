@@ -145,3 +145,11 @@ input {
   margin-left: 6px;
   font-size: 0.8rem;
 }
+
+a.acao {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--brass);
+  text-decoration: none;
+  font-size: 0.9rem;
+}

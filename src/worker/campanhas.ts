@@ -153,7 +153,8 @@ export async function removerMembro(
       detalhe: { usuarioId: alvo, papel: papelAlvo },
     }),
   ]);
-  // Fase 2 (sala ao vivo): derrubar as conexões do membro removido.
+  // Derruba na hora as conexões ao vivo do membro removido (§5.3).
+  await env.MESA.getByName(id).desconectarUsuario(alvo);
   return new Response(null, { status: 204 });
 }
 

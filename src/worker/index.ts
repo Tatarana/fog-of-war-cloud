@@ -1,5 +1,5 @@
 import type { Usuario } from '../shared/api';
-import { ID_MESA, MESA_DIAGNOSTICO } from '../shared/limites';
+import { MESA_DIAGNOSTICO } from '../shared/limites';
 import {
   aceitarConvite,
   criarCampanha,
@@ -10,10 +10,13 @@ import {
   verCampanha,
   verConvite,
 } from './campanhas';
-import { entrarDev, listarUsuariosDev } from './dev';
+import { baixarImagem, conectarAoVivo, enviarImagem } from './ao-vivo';
+import { ambienteDeDesenvolvimento, entrarDev, listarUsuariosDev } from './dev';
 import { googleConfigurado, iniciarGoogle, retornoGoogle } from './google';
 import { ErroHttp, encontrarRota, erro, json, origemPermitida, rota, type Rota } from './http';
 import { cookieApagado, revogarSessao, revogarTodas, sessaoAtual } from './sessoes';
+
+import { HEADER_PAPEL } from './mesa';
 
 export { Mesa } from './mesa';
 
@@ -62,6 +65,15 @@ const AUTENTICADAS: Rota<Contexto>[] = [
   rota('POST', '/api/campanhas/:id/convites', ({ env, req, usuario }, p) =>
     criarConvite(env, req, p['id']!, usuario),
   ),
+  rota('GET', '/api/campanhas/:id/ao-vivo', ({ env, req, usuario }, p) =>
+    conectarAoVivo(env, req, p['id']!, usuario),
+  ),
+  rota('PUT', '/api/campanhas/:id/imagens', ({ env, req, usuario }, p) =>
+    enviarImagem(env, req, p['id']!, usuario),
+  ),
+  rota('GET', '/api/campanhas/:id/imagens/:hash', ({ env, usuario }, p) =>
+    baixarImagem(env, p['id']!, p['hash']!, usuario),
+  ),
   rota('GET', '/api/convites/:token', ({ env, usuario }, p) =>
     verConvite(env, p['token']!, usuario),
   ),
@@ -85,11 +97,12 @@ async function atender(req: Request, env: Env): Promise<Response> {
     return retornoGoogle(env, req, url);
   if (pathname === '/api/auth/dev/entrar' && req.method === 'POST') return entrarDev(env, req, url);
 
-  const ws = /^\/api\/mesas\/([^/]+)\/ws$/.exec(pathname);
-  if (ws) {
-    const id = ws[1] ?? '';
-    if (!ID_MESA.test(id)) return erro(400, 'Mesa inválida.');
-    return env.MESA.getByName(id).fetch(req);
+  // Sala de diagnóstico (fase 0): só no ambiente local, sem login.
+  if (pathname === `/api/mesas/${MESA_DIAGNOSTICO}/ws`) {
+    if (!ambienteDeDesenvolvimento(env, url)) return erro(404, 'Não encontrado.');
+    const encaminhado = new Request(req);
+    encaminhado.headers.set(HEADER_PAPEL, 'diagnostico');
+    return env.MESA.getByName(MESA_DIAGNOSTICO).fetch(encaminhado);
   }
 
   const achada = encontrarRota(AUTENTICADAS, req.method, url);
@@ -102,7 +115,8 @@ async function atender(req: Request, env: Env): Promise<Response> {
     { req, env, url, usuario: sessao.usuario },
     achada.params,
   );
-  if (sessao.renovarCookie && !resposta.headers.has('Set-Cookie')) {
+  // 101 (WebSocket) segue intacto: recriar a resposta perderia o socket.
+  if (sessao.renovarCookie && resposta.status !== 101 && !resposta.headers.has('Set-Cookie')) {
     const r = new Response(resposta.body, resposta);
     r.headers.append('Set-Cookie', sessao.renovarCookie);
     return r;

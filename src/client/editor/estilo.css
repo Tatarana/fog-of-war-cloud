@@ -514,3 +514,19 @@ button.slot img {
     padding-left: 0;
   }
 }
+
+/* Fase 2: transmissão ao vivo */
+[hidden] {
+  display: none !important;
+}
+a.btn {
+  text-decoration: none;
+}
+#aoVivo.on {
+  background: #8a2b20;
+  border-color: #e05a4e;
+  color: #fff;
+}
+#aoVivoStatus {
+  font-size: 0.82rem;
+}

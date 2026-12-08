@@ -1,0 +1,66 @@
+/* Visão ao vivo (jogador no tablet; depois, TVs): só o mapa, em tela cheia. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+  color: #e8dcc0;
+  font-family: Georgia, 'EB Garamond', serif;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+#espera {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  pointer-events: none;
+}
+#espera[hidden] {
+  display: none;
+}
+#espera p {
+  background: #000c;
+  border: 1px solid #4b3b27;
+  border-radius: 10px;
+  padding: 14px 20px;
+  font-size: 1.1rem;
+  max-width: 520px;
+}
+#espera a {
+  color: #c39a3c;
+  pointer-events: auto;
+}
+#zc {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  gap: 6px;
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
+#zc:hover {
+  opacity: 1;
+}
+#zc button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #888;
+  background: #000a;
+  color: #eee;
+  font:
+    18px Georgia,
+    serif;
+  cursor: pointer;
+}

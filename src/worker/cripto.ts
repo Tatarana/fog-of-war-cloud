@@ -17,3 +17,9 @@ export async function sha256(texto: string): Promise<string> {
 
 /** Formato de um token gerado por `tokenAleatorio` (para recusar lixo antes de ir ao banco). */
 export const TOKEN_VALIDO = /^[A-Za-z0-9_-]{43}$/;
+
+/** SHA-256 de bytes, em hexadecimal (identifica imagens pelo conteúdo). */
+export async function sha256Bytes(bytes: Uint8Array): Promise<string> {
+  const d = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}

@@ -198,6 +198,9 @@ function cartao(c: CampanhaResumo): HTMLLIElement {
   const titulo = el('strong', c.nome);
   topo.append(titulo, el('span', NOME_PAPEL[c.papel], 'papel'));
   li.append(topo);
+  const ver = el('a', '👁 Ver ao vivo', 'acao');
+  ver.href = `/ver.html?campanha=${encodeURIComponent(c.id)}`;
+  li.append(ver);
   if (c.papel === 'jogador') return li;
 
   const det = el('div', '', 'detalhes');

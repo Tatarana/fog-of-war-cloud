@@ -578,3 +578,7 @@ export function ligarMapas(): void {
     if (pendente) void salvar(false);
   });
 }
+
+/** Imagem do mapa aberto (para a transmissão ao vivo). */
+export const imagemDoMapaAtual = (): Blob | null =>
+  atual ? (MAPAS.get(atual)?.imagem ?? null) : null;
