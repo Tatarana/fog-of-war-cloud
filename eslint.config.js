@@ -11,6 +11,10 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
   },
   {
+    files: ['src/sw/**'],
+    languageOptions: { globals: globals.serviceworker },
+  },
+  {
     files: ['scripts/**', '*.config.ts', 'eslint.config.js'],
     languageOptions: { globals: globals.node },
   },

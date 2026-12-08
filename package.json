@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "cf-typegen": "wrangler types",
+    "icones": "node scripts/gerar-icones.mjs",
     "db:migrate": "wrangler d1 migrations apply DB --local",
     "db:seed": "node scripts/seed.mjs",
     "db:reset": "node scripts/reset.mjs",

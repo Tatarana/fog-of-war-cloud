@@ -4,7 +4,7 @@ Versão cloud do [Névoa de Guerra](https://github.com/Tatarana/fog-of-war), uma
 
 O mestre controla o mapa no notebook. Uma ou mais TVs e monitores, além dos tablets dos jogadores, mostram em tempo real só o que os personagens podem ver.
 
-> **Status:** fase 0 concluída. O ambiente local funciona (página de diagnóstico, D1, R2 e sala ao vivo), e o motor de visão e névoa da v1 foi portado para `src/motor`, com testes de fidelidade. Próximo passo: fase 1 (editor do mestre como PWA).
+> **Status:** fase 1 em andamento. O editor do mestre (o da v1, reescrito em TypeScript sobre o motor portado) roda em `/` como PWA: salva no navegador, pode ser instalado como app e abre sem internet. Falta publicar no ambiente de preview, o que depende da conta Cloudflare do grupo. A página de diagnóstico do ambiente ficou em `/diagnostico.html`.
 
 ## Começando
 

@@ -1,6 +1,6 @@
 # Ambiente local de desenvolvimento
 
-**Status:** v2 (08/12/2026). A base do ambiente foi implementada e validada na fase 0. Os itens marcados como **(fase 2)** dependem do login e ainda não existem.
+**Status:** v3 (08/12/2026). A base do ambiente foi validada na fase 0; o editor do mestre (fase 1) roda em `/`. Os itens marcados como **(fase 2)** dependem do login e ainda não existem.
 
 ## 1. Princípios
 
@@ -55,15 +55,19 @@ winget install Cloudflare.cloudflared
 ```
 fog-of-war-cloud/
 ├─ docs/                      arquitetura e este guia
-├─ index.html                 entrada do front
+├─ index.html                 editor do mestre (/)
+├─ diagnostico.html           página de diagnóstico do ambiente (/diagnostico.html)
+├─ public/                    manifesto e ícones do PWA (os ícones saem de `npm run icones`)
 ├─ src/
-│  ├─ client/                 front (hoje: página de diagnóstico; depois: mestre, TV e jogador)
+│  ├─ client/editor/          editor do mestre (fase 1); depois, TV e jogador
+│  ├─ client/diagnostico/     página de diagnóstico
+│  ├─ sw/sw.js                modelo do service worker (o build completa a lista de arquivos)
 │  ├─ motor/                  motor de visão e névoa portado da v1 (puro, testável)
 │  ├─ shared/                 código comum ao front e ao Worker (limites; depois, protocolo de frames)
 │  └─ worker/                 API (index.ts) e Durable Object "Mesa" (mesa.ts)
 ├─ migrations/                SQL do D1 (0001_esquema_inicial.sql, …), nunca editar uma já aplicada
 ├─ seeds/                     dados FICTÍCIOS (dev.sql + arquivos/ para o R2)
-├─ scripts/                   seed.mjs, reset.mjs (chamam o Wrangler local)
+├─ scripts/                   seed.mjs, reset.mjs (chamam o Wrangler local), gerar-icones.mjs
 ├─ tests/
 │  ├─ motor/                  testes do motor (Node)
 │  └─ worker/                 testes do Worker e do DO (workerd, com D1/R2/DO isolados)
@@ -100,10 +104,14 @@ npm run db:reset
 npm run dev
 ```
 
-Depois abra **http://localhost:5173**.
+Depois abra **http://localhost:5173**: é o editor do mestre. Arraste uma imagem de mapa (PNG, JPG ou WebP) para começar. Os mapas ficam no IndexedDB deste navegador, neste endereço.
 
-- A página de diagnóstico deve mostrar ✓ em API, D1 (1 campanha, a "Cripta de Teste", fictícia), R2 e Sala ao vivo.
-- Abra em duas abas e envie uma mensagem: ela deve aparecer na outra aba.
+Para conferir o ambiente, abra **http://localhost:5173/diagnostico.html**:
+
+- a página deve mostrar ✓ em API, D1 (1 campanha, a "Cripta de Teste", fictícia), R2 e Sala ao vivo;
+- abra em duas abas e envie uma mensagem: ela deve aparecer na outra aba.
+
+> **Atenção:** o editor importa arquivos `.nevoa`. A campanha restrita (decisão 14 da arquitetura) **nunca** deve ser importada no ambiente local nem no preview.
 
 O `npm run db:reset` apaga o estado local, aplica todas as migrations e carrega o seed fictício.
 
@@ -122,7 +130,8 @@ O `npm run db:reset` apaga o estado local, aplica todas as migrations e carrega 
 | `npm run format`                        | Formata tudo com Prettier                                                                                      |
 | `npm run cf-typegen`                    | Regenera os tipos dos bindings depois de mudar o `wrangler.jsonc` ou o `.dev.vars`                             |
 | `npm run tunnel`                        | `cloudflared tunnel --url http://localhost:5173`, que gera uma URL HTTPS temporária para TV, tablet ou celular |
-| `npm run build` / `npm run preview`     | Build de produção / build servido localmente pelo `workerd`                                                    |
+| `npm run build` / `npm run preview`     | Build de produção / build servido localmente pelo `workerd` (é onde o service worker do PWA funciona)          |
+| `npm run icones`                        | Regenera os ícones do PWA em `public/`                                                                         |
 
 Exemplo de consulta ao banco local:
 
@@ -197,7 +206,8 @@ Na fase 2, o pareamento de tela e o modo "link aberto" vão funcionar nos três 
 | **preview**    | `nevoa-preview.<subdominio>.workers.dev` | D1 e R2 **separados** de produção | Google (client de preview)  |
 | **production** | `nevoa.<subdominio>.workers.dev`         | D1 e R2 de produção               | Google (client de produção) |
 
-- Os ambientes preview e production serão adicionados ao `wrangler.jsonc` quando os recursos remotos forem criados (fase 1). Hoje só existe a configuração local, com `database_id` de placeholder.
+- Os ambientes preview e production serão adicionados ao `wrangler.jsonc` quando os recursos remotos forem criados (fim da fase 1, depende da conta Cloudflare do grupo). Hoje só existe a configuração local, com `database_id` de placeholder.
+- **PWA:** em `npm run dev` o service worker não é registrado. Para testar a instalação e o uso sem internet, use `npm run preview` (http://localhost:4173), abra uma vez, pare o servidor e recarregue.
 - O deploy em preview e produção será feito por CI (GitHub Actions) com token de API de permissão mínima. Nada de deploy manual em produção a partir da máquina local.
 - Migrations sempre passam por **local → preview → produção**, nessa ordem.
 
@@ -212,3 +222,5 @@ Na fase 2, o pareamento de tela e o modo "link aberto" vão funcionar nos três 
 | O Vite recusa o host do túnel                               | `server.allowedHosts`                                 | Já liberado para `.trycloudflare.com` no `vite.config.ts`                                      |
 | O banco local está inconsistente                            | Migration alterada depois de aplicada                 | `npm run db:reset` (migrations já publicadas nunca são editadas; cria-se uma nova)             |
 | O login Google falha localmente **(fase 2)**                | Redirect URI diferente de `http://localhost:5173/...` | Conferir o client OAuth "dev" e a porta                                                        |
+| O preview (4173) mostra uma versão antiga do editor         | Service worker do build anterior                      | Recarregar uma vez (a versão nova assume sozinha) ou limpar o site no DevTools → Application   |
+| A janela dos jogadores não abre                             | Bloqueio de pop-up do navegador                       | Permitir pop-ups para o endereço do editor                                                     |

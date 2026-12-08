@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#14110d"/>
+  <defs><clipPath id="luz"><circle cx="256" cy="256" r="153.6"/></clipPath></defs>
+  <circle cx="256" cy="256" r="153.6" fill="#c39a3c"/>
+  <circle cx="337.9" cy="204.8" r="133.1" fill="#2e2417" clip-path="url(#luz)"/>
+</svg>

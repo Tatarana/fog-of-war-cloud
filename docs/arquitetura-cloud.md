@@ -232,13 +232,13 @@ Se virar problema (por exemplo, com tablets dos jogadores), a evolução é envi
 
 ## 6. Roadmap (após aprovação)
 
-| Fase                                  | Entrega                                                                                                                                     | Esforço     |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| 0 · Base ✅ (concluída em 08/12/2026) | Estrutura do repositório, ambiente local ([ambiente-local.md](ambiente-local.md)), porte do motor de visão da v1 para módulos TS com testes | 1–2 sem.    |
-| 1 · PWA do mestre                     | Editor da v1 rodando como PWA (ainda com IndexedDB), deploy em ambiente de preview                                                          | 3–5 dias    |
-| 2 · Login + sala + telas              | OAuth Google, convites, Durable Object, pareamento, link aberto, frames filtrados, perfil jogador. **É o maior ganho para a mesa**          | ~2–3 sem.   |
-| 3 · Nuvem dos mapas                   | D1 + R2, sync em segundo plano, import de `.nevoa`                                                                                          | ~2 sem.     |
-| 4 · Conteúdo por tela                 | Mapa/camadas/handout por tela e histórico                                                                                                   | sob demanda |
+| Fase                                                                          | Entrega                                                                                                                                     | Esforço     |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| 0 · Base ✅ (concluída em 08/12/2026)                                         | Estrutura do repositório, ambiente local ([ambiente-local.md](ambiente-local.md)), porte do motor de visão da v1 para módulos TS com testes | 1–2 sem.    |
+| 1 · PWA do mestre 🟡 (editor pronto em 08/12/2026; falta o deploy em preview) | Editor da v1 rodando como PWA (ainda com IndexedDB), deploy em ambiente de preview                                                          | 3–5 dias    |
+| 2 · Login + sala + telas                                                      | OAuth Google, convites, Durable Object, pareamento, link aberto, frames filtrados, perfil jogador. **É o maior ganho para a mesa**          | ~2–3 sem.   |
+| 3 · Nuvem dos mapas                                                           | D1 + R2, sync em segundo plano, import de `.nevoa`                                                                                          | ~2 sem.     |
+| 4 · Conteúdo por tela                                                         | Mapa/camadas/handout por tela e histórico                                                                                                   | sob demanda |
 
 ### 6.1 Motor portado na fase 0 (`src/motor`)
 
@@ -251,10 +251,38 @@ Se virar problema (por exemplo, com tablets dos jogadores), a evolução é envi
 
 - **Fidelidade:** os testes comparam o porte com uma **cópia literal** do código da v1 em centenas de cenas aleatórias, e os resultados são idênticos.
 - **O que mudou:** as regras viraram funções puras. O que dependia dos controles da tela (alcance da visão, "revelar ao mover", "lembrar áreas vistas") virou `OpcoesVisao`, e as leituras de pixel viraram um `Amostrador` fornecido por quem tem os canvas.
-- **Ficou para a fase 1, junto com o editor:**
-  - a detecção automática de paredes (experimental na v1);
-  - o desfazer;
-  - a interação de ponteiro (encaixe em pontas de parede, clique em porta etc.).
+- **Entrou na fase 1, junto com o editor:**
+
+| Módulo             | Conteúdo (funções da v1 equivalentes)                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `deteccao.ts`      | Detecção automática de paredes, experimental (`detectFromLum`, `otsu`), idêntica à v1 nos testes         |
+| `desfazer.ts`      | Pilha de desfazer com limite de 8 passos, de névoa ou de vetor (`pushUndo`, `pushUndoWalls`)             |
+| `selecao.ts`       | O que está sob o ponteiro: encaixe em pontas, parede/porta, luz, pin, token, borracha (`snap`, `hitTok`) |
+| `arquivo-nevoa.ts` | Ler e montar o arquivo `.nevoa` (`buildExport`, `importMaps`), com validação dos tamanhos                |
+
+### 6.2 Editor do mestre na fase 1 (`src/client/editor`)
+
+O editor da v1 foi reescrito em módulos TypeScript sobre o motor. A marcação e o CSS são os da v1, para o mestre não estranhar nada.
+
+| Arquivo                  | Papel                                                                                           |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `estado.ts`              | Estado do mapa aberto, camadas (névoa, memória, cobertura, escuridão) e leituras de pixel       |
+| `pintura.ts`             | Desenho da tela do mestre e dos jogadores, zoom e enquadramento                                 |
+| `ponteiro.ts`            | Pincel, retângulo, paredes, portas, objetos, luzes, notas, grid, tokens, grupo, arrastar/pinça  |
+| `mapas.ts`               | Lista de mapas, salvamento automático com conferência, exportar e importar `.nevoa`             |
+| `armazenamento.ts`       | IndexedDB, com as mesmas chaves da v1 (`meta`, `m_`, `img_`, `fog_`, `seen_`) num banco próprio |
+| `janela-jogadores.ts`    | Janela dos jogadores (segundo monitor), igual à v1                                              |
+| `paineis/*.ts`           | Criaturas, tochas e infravisão, luzes, notas, detecção e os tokens dos jogadores                |
+| `pwa.ts`, `src/sw/sw.js` | Instalação como app e cache para abrir sem internet                                             |
+
+- **PWA:** manifesto e ícones em `public/` (gerados por `npm run icones`). O service worker é montado no build com a lista exata dos arquivos e uma versão derivada do conteúdo; páginas vão pela rede primeiro (com o cache como reserva em até 3 s), arquivos com hash vêm do cache e `/api/*` nunca passa pelo cache. Em desenvolvimento ele não é registrado.
+- **Janela dos jogadores:** continua sendo uma janela local, como na v1, para jogar sem rede. Na fase 2 as telas passam a receber quadros pela sala ao vivo.
+- **Correções em relação à v1:**
+  - a barra de espaço funciona nos textos das notas (na v1 ela era capturada pelo atalho de arrastar o mapa);
+  - ligar ou desligar "revelar ao mover" e mudar o alcance recompõem a névoa na hora;
+  - fotos e nomes vindos de arquivos importados são escapados antes de ir para o HTML.
+- **Importação de `.nevoa`:** o editor já importa arquivos da v1. A campanha restrita (decisão 14, B-1) **não** pode ser importada aqui, nem no ambiente local nem no preview; ela só vai direto para produção, na fase 3.
+- **Falta para fechar a fase 1:** criar os recursos remotos de preview e o deploy por CI, que dependem da conta Cloudflare do grupo (decisão 13).
 
 ## 7. Backlog e pendências
 

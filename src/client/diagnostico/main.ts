@@ -1,4 +1,4 @@
-import { MESA_DIAGNOSTICO } from '../shared/limites';
+import { MESA_DIAGNOSTICO } from '../../shared/limites';
 
 interface Saude {
   ok: boolean;

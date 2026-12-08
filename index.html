@@ -2,37 +2,335 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#211a12" />
+    <meta
+      name="description"
+      content="Névoa de guerra para mesas presenciais de RPG: o mestre revela o mapa e os jogadores veem na TV."
+    />
     <title>Névoa de Guerra</title>
-    <link rel="stylesheet" href="/src/client/estilo.css" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icone.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icone-192.png" />
+    <link rel="stylesheet" href="/src/client/editor/estilo.css" />
   </head>
   <body>
-    <main>
-      <h1>Névoa de Guerra</h1>
-      <p class="sub">
-        Ambiente em construção (fase 0). Esta página só confere se o ambiente está de pé.
-      </p>
-
-      <section>
-        <h2>Serviços</h2>
-        <ul id="servicos">
-          <li data-chave="api">API (Worker)</li>
-          <li data-chave="d1">Banco (D1)</li>
-          <li data-chave="r2">Arquivos (R2)</li>
-          <li data-chave="mesa">Sala ao vivo (Durable Object)</li>
-        </ul>
-      </section>
-
-      <section>
-        <h2>Sala de diagnóstico</h2>
-        <p>Abra esta página em duas abas: a mensagem enviada numa aparece na outra.</p>
-        <form id="form">
-          <input id="texto" maxlength="200" placeholder="Mensagem de teste" autocomplete="off" />
-          <button type="submit">Enviar</button>
-        </form>
-        <p id="recebida" class="recebida">Nenhuma mensagem recebida.</p>
-      </section>
-    </main>
-    <script type="module" src="/src/client/main.ts"></script>
+    <div class="bar">
+      <div class="grp">
+        <h1>Névoa de Guerra</h1>
+        <label
+          class="btn"
+          for="file"
+          title="Adicionar mapas à lista (dá para escolher vários de uma vez). Cada mapa guarda a sua névoa, paredes e a posição dos tokens."
+          >➕ Novo mapa</label
+        ><input type="file" id="file" accept="image/*" multiple hidden />
+      </div>
+      <div class="grp">
+        <select id="mapSel" title="Trocar de mapa"></select
+        ><button id="mapRen" title="Renomear o mapa atual">✏️</button
+        ><button id="mapDel" title="Remover o mapa atual da lista">🗑</button
+        ><button
+          id="expOne"
+          title="Exporta o mapa atual (imagem, névoa, paredes, tokens) para um arquivo"
+        >
+          ⬇ Mapa</button
+        ><button id="expAll" title="Exporta todos os mapas para um arquivo de backup">
+          ⬇ Todos</button
+        ><button id="impBtn" title="Importa mapas de um arquivo exportado antes">⬆ Importar</button
+        ><input type="file" id="impFile" accept=".nevoa" hidden />
+      </div>
+      <div class="grp" id="tools">
+        <button data-t="brush" class="on" title="Pincel redondo">🖌️ Pincel</button
+        ><button data-t="rect" title="Arraste para revelar ou cobrir uma área retangular">
+          ▭ Retângulo</button
+        ><button data-t="pan" title="Arrastar o mapa (ou segure Espaço)">✋ Mover</button
+        ><button
+          data-t="wall"
+          title="Arraste para desenhar uma parede (os pontos próximos se conectam)"
+        >
+          🧱 Parede</button
+        ><button
+          data-t="door"
+          title="Arraste para desenhar uma porta; um clique numa porta abre ou fecha"
+        >
+          🚪 Porta</button
+        ><button data-t="erase" title="Clique numa parede ou porta para apagar">🧽 Apagar</button
+        ><button
+          data-t="grid"
+          title="Arraste sobre UM quadrado do piso (5 ft) para calibrar o grid; os tokens passam a ter esse tamanho"
+        >
+          📐 Grid</button
+        ><button
+          data-t="obj"
+          title="Objeto: arraste para marcar uma coluna (círculo) ou um bloco (retângulo). Ele bloqueia a luz e a visão, mas o desenho aparece para os jogadores; dá para esconder alguém atrás"
+        >
+          🏛 Objeto</button
+        ><select id="objShape" title="Forma do objeto">
+          <option value="circle">Coluna (círculo)</option>
+          <option value="rect">Bloco (retângulo)</option></select
+        ><button
+          data-t="light"
+          title="Luz fixa: clique para colocar; arraste para mover; clique numa luz para acender ou apagar"
+        >
+          💡 Luz</button
+        ><button
+          data-t="pin"
+          title="Nota no mapa: clique para colocar (sala com texto para ler em voz alta, armadilha, tesouro ou segredo); arraste para mover; clique numa nota para editar"
+        >
+          📍 Nota</button
+        ><select id="pinKind" title="Tipo da nota">
+          <option value="room">Sala (texto de leitura)</option>
+          <option value="trap">Armadilha oculta</option>
+          <option value="loot">Tesouro oculto</option>
+          <option value="secret">Segredo / porta secreta</option></select
+        ><button id="pinBtn" title="Lista e edição das notas do mapa">📋 Notas</button
+        ><button
+          id="detect"
+          title="Experimental: sugere paredes a partir das linhas escuras do mapa"
+        >
+          ✨ Detectar paredes
+        </button>
+      </div>
+      <div class="grp" id="modes">
+        <button data-m="reveal" class="on">Revelar</button><button data-m="hide">Cobrir</button>
+      </div>
+      <div
+        class="grp"
+        id="slots"
+        title="Clique num espaço vazio para colocar a foto de um jogador. Clique no token para localizá-lo; dois cliques removem."
+      >
+        <button
+          id="grpBtn"
+          title="Círculo do grupo: arraste o círculo para levar juntos todos os tokens que estão dentro dele"
+        >
+          ⭕ Grupo</button
+        ><label title="Tamanho do círculo, em quadrados do grid"
+          >Círculo <input type="range" id="grpR" min="1" max="12" step="0.5" value="3" /></label
+        ><button
+          id="critBtn"
+          title="Tokens de monstros e NPCs: ficam escondidos dos jogadores até a névoa abrir sobre eles"
+        >
+          👹 Criaturas</button
+        ><button
+          id="torchPl"
+          title="Tochas dos jogadores: acende uma luz de 40 ft com o token no centro"
+        >
+          🔥 Tochas</button
+        ><button id="lightBtn" title="Lista das luzes fixas do mapa">💡 Luzes</button
+        ><button
+          id="infraBtn"
+          title="Infravisão dos jogadores: no escuro, eles enxergam criaturas de sangue quente até o alcance escolhido (60 ft para elfos, anões, gnomos…)"
+        >
+          👁 Infravisão</button
+        ><button
+          id="torchCr"
+          title="Tochas de monstros e NPCs: acende uma luz de 40 ft com o token no centro"
+        >
+          🔥 Tochas (monstros/NPCs)</button
+        ><button class="slot" data-i="0">+</button><button class="slot" data-i="1">+</button
+        ><button class="slot" data-i="2">+</button><button class="slot" data-i="3">+</button
+        ><button class="slot" data-i="4">+</button>
+        <input type="file" id="tokFile" accept="image/*" hidden />
+        <label title="Os tokens dos jogadores enxergam ao redor: a névoa se abre onde eles veem"
+          ><input type="checkbox" id="revealMove" checked /> revelar ao mover</label
+        ><label
+          title="Ligado: o que já foi visto continua visível (escurecido, se houver luzes) mesmo depois de fechar a porta. Desligado: ao fechar a porta, o que estava atrás some."
+          ><input type="checkbox" id="torchMem" /> lembrar áreas já vistas</label
+        >
+        <label>Alcance <input type="range" id="vision" min="5" max="100" value="30" /></label>
+        <label title="Tamanho dos tokens dos jogadores, em quadrados do grid"
+          >Jogadores <input type="range" id="tokSize" min="3" max="30" value="10" /></label
+        ><label
+          title="Tamanho de um quadrado do grid em pixels do mapa. Use 📐 Grid para medir arrastando sobre um quadrado do piso"
+          >Grid
+          <input
+            type="number"
+            id="gridPx"
+            min="4"
+            max="999"
+            step="0.5"
+            placeholder="px"
+            style="width: 66px" /></label
+        ><label><input type="checkbox" id="showGrid" /> ver grid</label>
+        <label><input type="checkbox" id="showWalls" checked /> paredes</label
+        ><label
+          title="Mostra no seu mapa os pins das notas (os jogadores nunca veem os pins de sala; os ocultos só aparecem quando você revela)"
+          ><input type="checkbox" id="showPins" checked /> notas</label
+        >
+      </div>
+      <div class="grp">
+        <label>Tamanho <input type="range" id="size" min="12" max="300" value="80" /></label>
+      </div>
+      <div class="grp">
+        <button id="undo" title="Ctrl/Cmd+Z">↶ Desfazer</button
+        ><button id="revAll">Revelar tudo</button><button id="hideAll">Cobrir tudo</button>
+      </div>
+      <div class="grp">
+        <button id="zout" title="Diminuir">−</button><button id="zin" title="Aumentar">+</button
+        ><button id="fit">Ajustar</button>
+      </div>
+      <div class="grp">
+        <button id="open">🖥️ Tela dos jogadores</button
+        ><button id="frame" title="Os jogadores passam a ver só a região que está na sua tela">
+          Enquadrar</button
+        ><button id="whole" title="Os jogadores voltam a ver o mapa inteiro">Mapa inteiro</button
+        ><label><input type="checkbox" id="asPlayers" /> ver como jogadores</label
+        ><label
+          title="Mantém a tela dos jogadores parada, para você preparar outro mapa sem que eles vejam"
+          ><input type="checkbox" id="freeze" /> congelar jogadores</label
+        >
+      </div>
+      <span id="saved"></span
+      ><button id="saveNow" title="Salvar agora no navegador (Ctrl+S)">💾 Salvar</button>
+    </div>
+    <div id="stage">
+      <canvas id="dm"></canvas>
+      <div id="drop">
+        <b>Arraste imagens de mapa para cá</b
+        ><span
+          >ou use “Novo mapa”. Você pode adicionar vários (um por andar da dungeon); cada um tem a
+          sua própria névoa e paredes.</span
+        >
+      </div>
+      <div id="detPanel">
+        <b>Detectar paredes <small>(experimental)</small></b>
+        <label
+          >Limiar de escuro <input type="range" id="detThr" min="30" max="230" value="110"
+        /></label>
+        <label
+          >Comprimento mínimo <input type="range" id="detLen" min="6" max="120" value="24"
+        /></label>
+        <label><input type="checkbox" id="detInv" /> linhas claras em fundo escuro</label>
+        <div id="detInfo"></div>
+        <div class="row">
+          <button id="detApply">Aplicar</button><button id="detCancel">Cancelar</button>
+        </div>
+      </div>
+      <div id="critPanel">
+        <b>Tokens de criaturas <small>(somem para os jogadores até a névoa abrir)</small></b>
+        <div class="row">
+          <input id="critName" placeholder="Nome (ex.: Goblin)" /><select id="critKind">
+            <option value="monster">Monstro</option>
+            <option value="npc">NPC</option></select
+          ><input id="critQty" type="number" min="1" max="20" value="1" title="Quantidade" /><select
+            id="critSize"
+            title="Tamanho em quadrados do grid"
+          >
+            <option value="0.5">½ quadrado</option>
+            <option value="1" selected>1 quadrado</option>
+            <option value="2">2 (grande)</option>
+            <option value="3">3 (enorme)</option>
+            <option value="4">4 (colossal)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label class="btn" for="critPhoto">📷 Foto (opcional)</label
+          ><input type="file" id="critPhoto" accept="image/*" hidden /><span
+            id="critPhotoName"
+            class="mut"
+          ></span
+          ><button id="critAdd">Adicionar</button>
+        </div>
+        <div class="row">
+          <button id="critReset" title="Volta todas as criaturas deste mapa para 1 quadrado">
+            Todas = 1 quadrado
+          </button>
+        </div>
+        <div id="critList"></div>
+      </div>
+      <div id="torchPanel">
+        <div class="row">
+          <b id="torchTitle">Tochas</b
+          ><button id="torchClose" title="Fechar" style="margin-left: auto">✕</button>
+        </div>
+        <div class="row torchOnly">
+          <button id="torchAll">Acender todas</button><button id="torchNone">Apagar todas</button>
+        </div>
+        <div id="torchList"></div>
+        <label class="torchOnly"
+          >Alcance da luz
+          <input type="number" id="torchFt" min="5" max="200" step="5" value="40" /> ft</label
+        >
+        <small class="mut" id="infraHelp" style="display: none"
+          >Infravisão: no escuro, o jogador enxerga criaturas de sangue quente (que não estejam
+          marcadas com ❄ em 👹 Criaturas) dentro do alcance e sem parede no caminho. Ela mostra a
+          criatura, não o mapa. 0 = sem infravisão.</small
+        >
+        <small class="mut torchOnly"
+          >Com alguma tocha acesa, os jogadores só enxergam o que ela ilumina; as paredes e portas
+          fechadas bloqueiam a luz. Use 📐 Grid para o alcance ficar na escala do mapa.</small
+        >
+      </div>
+      <div id="lightPanel">
+        <div class="row">
+          <b>Luzes fixas</b
+          ><button id="lightClose" title="Fechar" style="margin-left: auto">✕</button>
+        </div>
+        <label
+          >Novas luzes: alcance
+          <input type="number" id="lightFt" min="5" max="200" step="5" value="20" /> ft</label
+        >
+        <div id="lightList"></div>
+        <small class="mut"
+          >Use 💡 Luz: clique no mapa para colocar, arraste para mover, clique numa luz para acender
+          ou apagar. Paredes e objetos fazem sombra.</small
+        >
+      </div>
+      <div id="pinPanel">
+        <div class="row">
+          <b>Notas do mapa</b
+          ><button id="pinClose" title="Fechar" style="margin-left: auto">✕</button>
+        </div>
+        <div class="row">
+          <button id="pinRearm" title="Marca todas as notas como não disparadas">
+            ↺ Rearmar todas
+          </button>
+        </div>
+        <div id="pinList"></div>
+        <div id="pinEd">
+          <div class="row">
+            <select id="peKind">
+              <option value="room">Sala</option>
+              <option value="trap">Armadilha</option>
+              <option value="loot">Tesouro</option>
+              <option value="secret">Segredo</option></select
+            ><input
+              id="peN"
+              placeholder="Nº"
+              style="width: 64px"
+              title="Número ou rótulo (ex.: 12, A3)"
+            /><input id="peTitle" placeholder="Título" style="flex: 1; min-width: 120px" />
+          </div>
+          <label class="col"
+            ><span id="peTxL">Texto para ler em voz alta</span
+            ><textarea
+              id="peText"
+              placeholder="Cole aqui o texto da sala (leia em voz alta)"
+            ></textarea>
+          </label>
+          <label class="col"
+            >Notas só para o mestre (monstros, tesouro, testes…)<textarea
+              id="peNotes"
+              style="min-height: 64px"
+            ></textarea>
+          </label>
+          <div class="row" id="peNearRow">
+            <label
+              >Avisar quando um jogador chegar a
+              <input type="number" id="peNear" min="0" max="200" step="5" /> ft (0 = não
+              avisar)</label
+            >
+          </div>
+          <div class="row">
+            <button id="peReveal">Revelar aos jogadores</button
+            ><button id="peRearm">↺ Rearmar</button><button id="peDel">🗑 Apagar</button>
+          </div>
+          <small class="mut" id="peHelp"></small>
+        </div>
+      </div>
+      <div id="pinAlerts"></div>
+      <div id="msg"></div>
+    </div>
+    <script type="module" src="/src/client/editor/main.ts"></script>
   </body>
 </html>

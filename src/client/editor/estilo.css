@@ -1,0 +1,516 @@
+/* Estilo do editor do mestre, herdado da v1 (nevoa-de-guerra.html). */
+:root {
+  --ink: #14110d;
+  --panel: #211a12;
+  --line: #4b3b27;
+  --text: #e8dcc0;
+  --mut: #a89674;
+  --brass: #c39a3c;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--ink);
+  color: var(--text);
+  font-family: Georgia, 'EB Garamond', serif;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.grp {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.grp + .grp {
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+}
+h1 {
+  font-size: 1.15rem;
+  font-weight: 400;
+  margin: 0 8px 0 0;
+  color: var(--brass);
+  letter-spacing: 0.02em;
+}
+button,
+.btn {
+  font: inherit;
+  font-size: 0.9rem;
+  background: #2e2417;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 11px;
+  cursor: pointer;
+}
+button:hover,
+.btn:hover {
+  border-color: var(--brass);
+}
+button.on {
+  background: var(--brass);
+  color: #1a1409;
+  border-color: var(--brass);
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+label {
+  font-size: 0.88rem;
+  color: var(--mut);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+input[type='range'] {
+  width: 110px;
+  accent-color: var(--brass);
+}
+#saved {
+  margin-left: auto;
+  font-size: 0.82rem;
+  color: var(--mut);
+}
+#stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #000;
+}
+#dm {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+#drop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  color: var(--mut);
+  padding: 24px;
+  pointer-events: none;
+}
+#drop b {
+  color: var(--text);
+  font-weight: 400;
+  font-size: 1.3rem;
+}
+#stage.over {
+  outline: 3px dashed var(--brass);
+  outline-offset: -8px;
+}
+#msg {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  background: #000c;
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+  max-width: 90%;
+}
+#msg.show {
+  opacity: 1;
+}
+#detPanel {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  background: #211a12ee;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  max-width: 290px;
+  font-size: 0.88rem;
+}
+#detPanel small {
+  color: var(--mut);
+  font-weight: 400;
+}
+#detPanel .row {
+  display: flex;
+  gap: 6px;
+}
+#detInfo {
+  color: var(--mut);
+  min-height: 1.2em;
+}
+select {
+  font: inherit;
+  font-size: 0.9rem;
+  background: #2e2417;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  max-width: 210px;
+}
+#critPanel {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  background: #211a12f2;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  width: min(340px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  font-size: 0.88rem;
+}
+#critPanel small,
+.mut {
+  color: var(--mut);
+  font-weight: 400;
+}
+#critPanel .row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#critPanel input[type='text'],
+#critPanel input:not([type]) {
+  flex: 1;
+  min-width: 110px;
+  background: #14110d;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+}
+#critPanel input[type='number'] {
+  width: 54px;
+  background: #14110d;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px;
+  font: inherit;
+}
+#critList {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.crit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.crit .nm {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crit .dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  color: #fff;
+  overflow: hidden;
+  flex: none;
+}
+.crit .dot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.crit button {
+  padding: 3px 7px;
+}
+#saveNow.dirty {
+  border-color: var(--brass);
+  color: var(--brass);
+}
+.crit select {
+  padding: 2px 4px;
+  max-width: 62px;
+  font-size: 0.85rem;
+}
+#torchPanel {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  background: #211a12f2;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  width: min(330px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  font-size: 0.88rem;
+}
+#torchPanel .row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#torchPanel input[type='number'] {
+  width: 64px;
+  background: #14110d;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px;
+  font: inherit;
+}
+#torchList {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#torchPanel .mut {
+  color: var(--mut);
+}
+#lightPanel {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  background: #211a12f2;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  width: min(330px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  font-size: 0.88rem;
+}
+#lightPanel .row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#lightPanel input[type='number'] {
+  width: 60px;
+  background: #14110d;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px;
+  font: inherit;
+}
+#lightList {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#lightPanel .mut {
+  color: var(--mut);
+}
+#pinPanel {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  background: #211a12f2;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  width: min(370px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  font-size: 0.88rem;
+}
+#pinPanel .row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#pinPanel input[type='text'],
+#pinPanel input:not([type]),
+#pinPanel textarea,
+#pinPanel select {
+  background: #14110d;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 0.9rem;
+}
+#pinPanel textarea {
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+}
+#pinPanel input[type='number'] {
+  width: 60px;
+  background: #14110d;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px;
+  font: inherit;
+}
+#pinList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 150px;
+  overflow: auto;
+}
+.pinRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+.pinRow.sel {
+  background: #3a2d1b;
+}
+.pinRow .nm {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pinRow button {
+  padding: 2px 6px;
+}
+#pinEd {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+#pinEd label.col {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+}
+#pinAlerts {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(470px, calc(100% - 24px));
+  z-index: 5;
+  max-height: calc(100% - 24px);
+  overflow: auto;
+}
+.pinAlert {
+  background: #2a1f12;
+  border: 2px solid var(--brass);
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: 0 6px 24px #000a;
+  font-size: 0.95rem;
+}
+.pinAlert.trap {
+  border-color: #e05a4e;
+}
+.pinAlert.loot {
+  border-color: #e0c04a;
+}
+.pinAlert.secret {
+  border-color: #7cc4ff;
+}
+.pinAlert h3 {
+  margin: 0 0 4px;
+  font-size: 1.02rem;
+  font-weight: 400;
+  color: var(--brass);
+}
+.pinAlert .tx {
+  white-space: pre-wrap;
+  line-height: 1.35;
+  margin: 4px 0 8px;
+}
+.pinAlert .mn {
+  white-space: pre-wrap;
+  color: var(--mut);
+  font-size: 0.86rem;
+  border-left: 3px solid var(--line);
+  padding-left: 8px;
+  margin: 0 0 8px;
+}
+.pinAlert .row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+button.slot {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  padding: 0;
+  overflow: hidden;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+button.slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+@media (max-width: 700px) {
+  .grp + .grp {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
