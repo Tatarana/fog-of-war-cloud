@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nevoa",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+
+  // Front (PWA) servido como assets estáticos; /api/* sempre passa pelo Worker.
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+
+  // Fonte da verdade (decisão 4). O database_id real será preenchido ao criar o banco remoto.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "nevoa",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+
+  // Binários: imagens de mapa, névoa, memória, fotos, backups (bucket privado).
+  "r2_buckets": [{ "binding": "ARQUIVOS", "bucket_name": "nevoa-arquivos" }],
+
+  // Sala ao vivo: 1 Durable Object por campanha, só estado efêmero.
+  "durable_objects": {
+    "bindings": [{ "name": "MESA", "class_name": "Mesa" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Mesa"] }],
+}

@@ -1,0 +1,66 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #141210;
+  color: #e9e1cf;
+}
+
+main {
+  max-width: 40rem;
+  margin: 3rem auto;
+  padding: 0 1.25rem;
+}
+
+h1 {
+  font-family: Georgia, serif;
+  margin-bottom: 0.25rem;
+}
+
+.sub {
+  color: #a99f8a;
+  margin-top: 0;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  padding: 0.4rem 0;
+}
+
+li::before {
+  content: '…';
+  display: inline-block;
+  width: 1.5rem;
+}
+
+li.ok::before {
+  content: '✓';
+  color: #7fd67f;
+}
+
+li.falha::before {
+  content: '✗';
+  color: #ff8a7a;
+}
+
+form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+input {
+  flex: 1;
+}
+
+input,
+button {
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+}
+
+.recebida {
+  color: #a99f8a;
+}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Névoa de Guerra</title>
+    <link rel="stylesheet" href="/src/client/estilo.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Névoa de Guerra</h1>
+      <p class="sub">
+        Ambiente em construção (fase 0). Esta página só confere se o ambiente está de pé.
+      </p>
+
+      <section>
+        <h2>Serviços</h2>
+        <ul id="servicos">
+          <li data-chave="api">API (Worker)</li>
+          <li data-chave="d1">Banco (D1)</li>
+          <li data-chave="r2">Arquivos (R2)</li>
+          <li data-chave="mesa">Sala ao vivo (Durable Object)</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Sala de diagnóstico</h2>
+        <p>Abra esta página em duas abas: a mensagem enviada numa aparece na outra.</p>
+        <form id="form">
+          <input id="texto" maxlength="200" placeholder="Mensagem de teste" autocomplete="off" />
+          <button type="submit">Enviar</button>
+        </form>
+        <p id="recebida" class="recebida">Nenhuma mensagem recebida.</p>
+      </section>
+    </main>
+    <script type="module" src="/src/client/main.ts"></script>
+  </body>
+</html>

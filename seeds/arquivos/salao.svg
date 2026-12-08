@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700">
+  <!-- Mapa FICTÍCIO para o ambiente local: salão (100..600) ligado por uma porta a uma câmara (600..900). -->
+  <defs>
+    <pattern id="grade" width="50" height="50" patternUnits="userSpaceOnUse">
+      <path d="M50 0H0V50" fill="none" stroke="#4a4236" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="700" fill="#1d1a16"/>
+  <rect x="100" y="100" width="500" height="500" fill="#8a7a5e"/>
+  <rect x="600" y="250" width="300" height="200" fill="#7a6a50"/>
+  <rect width="1000" height="700" fill="url(#grade)"/>
+  <g stroke="#2a241c" stroke-width="12" stroke-linecap="square" fill="none">
+    <path d="M100 100H600V300M600 400V600H100Z"/>
+    <path d="M600 250H900V450H600"/>
+  </g>
+  <rect x="592" y="300" width="16" height="100" fill="#6b4422"/>
+  <circle cx="250" cy="250" r="30" fill="#5c5040"/>
+  <circle cx="450" cy="450" r="30" fill="#5c5040"/>
+</svg>

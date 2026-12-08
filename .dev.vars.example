@@ -1,0 +1,7 @@
+# Copie para .dev.vars (nunca versionado). Valores apenas de desenvolvimento.
+APP_URL=http://localhost:5173
+ADMIN_EMAILS=dono@dev.local
+# Usados a partir da fase 2 (login):
+DEV_LOGIN=1
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
