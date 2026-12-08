@@ -33,6 +33,22 @@ interface MapaDaLista extends MapaGuardado {
   salvoMemoria?: Blob;
 }
 
+/** Avisos para a sincronização com a nuvem (fase 3). */
+export type EventoDeMapa =
+  { tipo: 'salvo'; id: string } | { tipo: 'apagado'; id: string } | { tipo: 'fotos' };
+let observador: ((e: EventoDeMapa) => void) | null = null;
+export const observarMapas = (f: ((e: EventoDeMapa) => void) | null): void => {
+  observador = f;
+};
+/** Fotos dos jogadores já gravadas (para avisar só quando mudam). */
+let fotosGravadas: string | null = null;
+
+/** Espaço de campanha (nuvem): o import não abre nenhum mapa sozinho (conferência às cegas, B-1). */
+let espacoDeCampanha = false;
+export const definirEspacoDeCampanha = (v: boolean): void => {
+  espacoDeCampanha = v;
+};
+
 let ordem: string[] = [];
 const MAPAS = new Map<string, MapaDaLista>();
 let atual: string | null = null;
@@ -187,7 +203,7 @@ async function guardarAtual(): Promise<void> {
   }
 }
 
-async function persistir(ids: string[]): Promise<boolean> {
+async function persistir(ids: string[], avisarNuvem = true): Promise<boolean> {
   try {
     await gravar('meta', { order: ordem, current: atual, tokens: fotos() } satisfies Meta);
     for (const id of ids) {
@@ -209,6 +225,11 @@ async function persistir(ids: string[]): Promise<boolean> {
       await gravar('m_' + id, { id, name: m.nome, v: 2, ...m.estado } satisfies RegistroDeMapa);
     }
     status('✓ salvo às ' + relogio());
+    if (avisarNuvem) for (const id of ids) observador?.({ tipo: 'salvo', id });
+    const f = JSON.stringify(fotos());
+    if (fotosGravadas !== null && f !== fotosGravadas && avisarNuvem)
+      observador?.({ tipo: 'fotos' });
+    fotosGravadas = f;
     return true;
   } catch (e) {
     status('⚠ não foi possível salvar: ' + ((e as Error)?.message ?? String(e)));
@@ -276,14 +297,14 @@ export function salvarEmBreve(): void {
 /* ---------- lista ---------- */
 
 function atualizarLista(): void {
-  lista('mapSel').innerHTML = ordem.length
-    ? ordem
-        .map(
-          (id) =>
-            `<option value="${esc(id)}"${id === atual ? ' selected' : ''}>${esc(MAPAS.get(id)!.nome)}</option>`,
-        )
-        .join('')
-    : '<option>(nenhum mapa)</option>';
+  const opcoes = ordem.map(
+    (id) =>
+      `<option value="${esc(id)}"${id === atual ? ' selected' : ''}>${esc(MAPAS.get(id)!.nome)}</option>`,
+  );
+  // Nenhum mapa aberto (ex.: campanha recém-baixada ou import às cegas): a escolha precisa ser explícita.
+  if (ordem.length && !atual)
+    opcoes.unshift('<option value="" selected disabled>— escolha um mapa —</option>');
+  lista('mapSel').innerHTML = ordem.length ? opcoes.join('') : '<option>(nenhum mapa)</option>';
   const vazio = !ordem.length;
   lista('mapSel').disabled = vazio;
   botao('mapRen').disabled = vazio;
@@ -340,6 +361,7 @@ export async function adicionarMapas(arquivos: File[]): Promise<void> {
 }
 
 async function renomear(): Promise<void> {
+  if (trocando) return; // no meio de uma troca de mapa, "o mapa atual" ainda não é o da tela
   const m = atual ? MAPAS.get(atual) : undefined;
   if (!m) return;
   const n = prompt('Nome do mapa:', m.nome);
@@ -350,25 +372,43 @@ async function renomear(): Promise<void> {
 }
 
 async function remover(): Promise<void> {
+  if (trocando) return; // no meio de uma troca de mapa, "o mapa atual" ainda não é o da tela
   const m = atual ? MAPAS.get(atual) : undefined;
   if (
     !m ||
     !confirm(`Remover o mapa "${m.nome}" da lista? A névoa e as paredes dele serão perdidas.`)
   )
     return;
-  const id = m.id;
+  await removerLocal(m.id);
+  observador?.({ tipo: 'apagado', id: m.id });
+}
+
+/** Tira o mapa da lista e do banco local (sem perguntar e sem avisar a nuvem). */
+export async function removerLocal(id: string): Promise<void> {
   ordem = ordem.filter((x) => x !== id);
   MAPAS.delete(id);
-  atual = null;
   try {
     for (const k of ['m_', 'img_', 'fog_', 'seen_']) await apagar(k + id);
   } catch {
     /* o registro já não existia */
   }
+  if (atual !== id) {
+    atualizarLista();
+    await persistir([], false);
+    return;
+  }
+  atual = null;
   if (ordem.length) {
     await trocarMapa(ordem[0]!);
     return;
   }
+  fecharMapa();
+  atualizarLista();
+  await persistir([], false);
+}
+
+/** Deixa o editor sem mapa aberto. */
+function fecharMapa(): void {
   E.mapa?.close();
   E.mapa = null;
   E.largura = E.altura = 0;
@@ -384,9 +424,7 @@ async function remover(): Promise<void> {
   desfazer.limpar();
   atualizarDesfazer();
   $('drop').style.display = 'flex';
-  atualizarLista();
   redesenhar();
-  await persistir([]);
 }
 
 /* ---------- exportar e importar ---------- */
@@ -423,9 +461,32 @@ async function exportar(todos: boolean): Promise<void> {
   }
 }
 
+/** Resumo do arquivo, sem mostrar nenhum mapa. */
+export function resumoDoImport(
+  c: { fotos: (string | null)[]; mapas: MapaGuardado[] },
+  bytes: number,
+): string {
+  const soma = (f: (m: MapaGuardado) => number): number => c.mapas.reduce((t, m) => t + f(m), 0);
+  const linhas = [
+    `Importar ${c.mapas.length} mapa(s)${espacoDeCampanha ? ' para a campanha' : ''}?`,
+    '',
+    `Paredes e portas: ${soma((m) => m.estado.walls.length)}`,
+    `Criaturas: ${soma((m) => m.estado.crit.length)}`,
+    `Notas: ${soma((m) => m.estado.grid?.pins?.length ?? 0)}`,
+    `Luzes: ${soma((m) => m.estado.grid?.lights?.length ?? 0)}`,
+    `Fotos de jogador: ${c.fotos.filter(Boolean).length}`,
+    `Tamanho: ${(bytes / 1024 / 1024).toFixed(1)} MB`,
+  ];
+  if (espacoDeCampanha)
+    linhas.push('', 'Nenhum mapa será aberto: escolha na lista quando quiser ver.');
+  return linhas.join('\n');
+}
+
 async function importar(arquivo: File): Promise<void> {
   try {
     const conteudo = await lerArquivoNevoa(arquivo);
+    // Conferência às cegas (docs/arquitetura-cloud.md, B-1): só números, nada é desenhado.
+    if (!confirm(resumoDoImport(conteudo, arquivo.size))) return;
     const adicionados: string[] = [];
     for (const m of conteudo.mapas) {
       const id = m.id && !MAPAS.has(m.id) ? m.id : novoId();
@@ -454,7 +515,7 @@ async function importar(arquivo: File): Promise<void> {
     }
     if (restauradas) renderizarSlots();
     atualizarLista();
-    if (!atual && adicionados.length) await trocarMapa(adicionados[0]!);
+    if (!atual && adicionados.length && !espacoDeCampanha) await trocarMapa(adicionados[0]!);
     else await persistir([]);
     avisar(
       adicionados.length +
@@ -582,3 +643,56 @@ export function ligarMapas(): void {
 /** Imagem do mapa aberto (para a transmissão ao vivo). */
 export const imagemDoMapaAtual = (): Blob | null =>
   atual ? (MAPAS.get(atual)?.imagem ?? null) : null;
+
+/* ---------- para a sincronização com a nuvem (fase 3) ---------- */
+
+export const idsDosMapas = (): string[] => [...ordem];
+export const mapaGuardado = (id: string): MapaGuardado | null => MAPAS.get(id) ?? null;
+export const mapaAberto = (): string | null => atual;
+
+/** Guarda (ou substitui) um mapa vindo da nuvem. Se ele estiver aberto, reabre com a versão nova. */
+export async function guardarDaNuvem(m: MapaGuardado): Promise<void> {
+  const existente = MAPAS.has(m.id);
+  MAPAS.set(m.id, { ...m });
+  if (!existente) ordem.push(m.id);
+  await persistir([m.id], false);
+  if (atual === m.id) await abrirMapa(MAPAS.get(m.id)!);
+  atualizarLista();
+}
+
+/** Troca as fotos dos jogadores pelas da nuvem, mantendo a posição dos tokens no mapa aberto. */
+export async function definirFotos(lista: (string | null)[]): Promise<void> {
+  for (let i = 0; i < JOGADORES; i++) {
+    const data = lista[i] ?? null;
+    const t = E.jogadores[i];
+    if (!data) {
+      E.jogadores[i] = null;
+      continue;
+    }
+    if (t?.data === data) continue;
+    const img = await carregarImagem(data);
+    if (!img) continue;
+    E.jogadores[i] = t ? { ...t, img, data } : { img, data, x: E.largura / 2, y: E.altura / 2 };
+  }
+  renderizarSlots();
+  redesenhar();
+  await persistir([], false);
+}
+
+export const fotosDosJogadores = fotos;
+
+/** Esvazia o editor e carrega o espaço atual do banco (depois de `usarBanco`). */
+export async function recarregarEspaco(): Promise<void> {
+  clearTimeout(tempoSalvar);
+  if (pendente && atual) await salvar(false);
+  MAPAS.clear();
+  ordem = [];
+  atual = null;
+  fotosGravadas = null;
+  fecharMapa();
+  for (let i = 0; i < JOGADORES; i++) E.jogadores[i] = null;
+  renderizarSlots();
+  status('');
+  await restaurarSessao();
+  fotosGravadas = JSON.stringify(fotos());
+}

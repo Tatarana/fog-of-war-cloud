@@ -530,3 +530,8 @@ a.btn {
 #aoVivoStatus {
   font-size: 0.82rem;
 }
+
+/* Fase 3: espaço (local ou campanha) e estado da sincronização */
+#nuvemStatus {
+  font-size: 0.82rem;
+}

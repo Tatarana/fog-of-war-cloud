@@ -66,7 +66,7 @@ fog-of-war-cloud/
 │  ├─ shared/                 código comum ao front e ao Worker (limites; depois, protocolo de frames)
 │  └─ worker/                 API (index.ts) e Durable Object "Mesa" (mesa.ts)
 ├─ migrations/                SQL do D1 (0001_esquema_inicial.sql, …), nunca editar uma já aplicada
-├─ seeds/                     dados FICTÍCIOS (dev.sql + arquivos/ para o R2)
+├─ seeds/                     dados FICTÍCIOS (dev.sql + arquivos/salao.png para o R2, gerado por scripts/gerar-mapa-seed.mjs)
 ├─ scripts/                   seed.mjs, reset.mjs (chamam o Wrangler local), gerar-icones.mjs
 ├─ tests/
 │  ├─ motor/                  testes do motor (Node)

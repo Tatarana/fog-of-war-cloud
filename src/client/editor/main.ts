@@ -23,6 +23,8 @@ import { ligarTochas } from './paineis/tochas';
 import { ligarPonteiro, preencherTudo } from './ponteiro';
 import { ajustarVista, centroDaTela, renderizar, zoomEm } from './pintura';
 import { registrarServiceWorker } from './pwa';
+import type { RespostaEu } from '../../shared/api';
+import { ligarEspacos, prepararEspaco } from './espacos';
 import { ligarTransmissao } from './transmissao';
 
 function ligarBarra(): void {
@@ -72,6 +74,24 @@ ligarNotas();
 ligarDeteccao();
 atualizarDesfazer();
 pedirArmazenamentoPersistente();
-void restaurarSessao();
 registrarServiceWorker();
-void ligarTransmissao();
+
+/** Login e campanhas (sem login ou sem rede, o editor segue local ou no cache da campanha). */
+async function quemSou(): Promise<RespostaEu | null> {
+  try {
+    const r = await fetch('/api/eu', { credentials: 'same-origin' });
+    return r.ok ? ((await r.json()) as RespostaEu) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function iniciar(): Promise<void> {
+  const espaco = prepararEspaco();
+  await restaurarSessao();
+  const eu = await quemSou();
+  if (eu) ligarTransmissao(eu);
+  await ligarEspacos(eu, espaco);
+}
+
+void iniciar();

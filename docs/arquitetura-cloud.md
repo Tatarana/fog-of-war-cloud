@@ -237,7 +237,7 @@ Se virar problema (por exemplo, com tablets dos jogadores), a evolução é envi
 | 0 · Base ✅ (concluída em 08/12/2026)                                         | Estrutura do repositório, ambiente local ([ambiente-local.md](ambiente-local.md)), porte do motor de visão da v1 para módulos TS com testes | 1–2 sem.    |
 | 1 · PWA do mestre 🟡 (editor pronto em 08/12/2026; falta o deploy em preview) | Editor da v1 rodando como PWA (ainda com IndexedDB), deploy em ambiente de preview                                                          | 3–5 dias    |
 | 2 · Login + sala + telas 🟡 (em andamento)                                    | OAuth Google, convites, Durable Object, pareamento, link aberto, frames filtrados, perfil jogador. **É o maior ganho para a mesa**          | ~2–3 sem.   |
-| 3 · Nuvem dos mapas                                                           | D1 + R2, sync em segundo plano, import de `.nevoa`                                                                                          | ~2 sem.     |
+| 3 · Nuvem dos mapas ✅ (08/12/2026)                                           | D1 + R2, sync em segundo plano, import de `.nevoa`                                                                                          | ~2 sem.     |
 | 4 · Conteúdo por tela                                                         | Mapa/camadas/handout por tela e histórico                                                                                                   | sob demanda |
 
 ### 6.1 Motor portado na fase 0 (`src/motor`)
@@ -319,6 +319,24 @@ O editor da v1 foi reescrito em módulos TypeScript sobre o motor. A marcação 
 - **Quedas de conexão:** antes de reconectar, telas e jogadores conferem se o acesso continua valendo; se não, apagam o mapa da tela em vez de manter o último frame (nem todo proxy repassa o código de fechamento).
 - **Login Google:** `GET /api/auth/google?volta=/caminho` guarda `state`, verificador PKCE e `nonce` num cookie `__Host-oauth` de 10 minutos e redireciona ao Google. O retorno (`/api/auth/google/callback`) confere o `state`, troca o código pelo Arctic e valida o `id_token` com as chaves públicas do Google (assinatura RS256, `iss`, `aud`, `exp`, `nonce`, `email_verified`). O primeiro login cria o usuário, sem campanha nenhuma; os seguintes atualizam nome e foto. O destino depois do login só aceita caminhos do próprio site. Sem `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` a rota responde 503 e o botão fica desligado.
 
+### 6.4 Fase 3: mapas na nuvem
+
+- **Espaço de trabalho:** o editor tem um seletor ao lado do título: **💻 Neste navegador** (como na v1, só local) ou **☁ <campanha>** (dono e mestre). Cada campanha tem um banco local próprio, que funciona como cache offline; o espaço escolhido é lembrado.
+- **Sincronização** (`src/client/editor/nuvem.ts`, §4.3):
+  1. o editor grava primeiro no banco local da campanha;
+  2. a fila envia a imagem uma vez, e névoa e memória só quando mudam (cada conteúdo numa chave nova, pelo hash);
+  3. depois grava o estado no D1 informando a versão em que se baseou;
+  4. se outro aparelho gravou antes (409), o mestre escolhe entre ficar com a versão deste aparelho ou trazer a da nuvem;
+  5. ao abrir a campanha, traz o que está mais novo na nuvem e remove o que foi apagado em outro aparelho.
+  - A fila fica no próprio banco local: sobrevive a recarregar a página e a ficar sem rede (tenta de novo a cada 30 s e quando a rede volta). O estado aparece ao lado do seletor (☁ sincronizado, sincronizando, sem rede).
+  - Salvar sem mudança (ex.: ao trocar de mapa) não gera versão nova.
+- **API** (`src/worker/mapas.ts`, só dono e mestre): `GET /api/campanhas/:id/mapas`, `GET|PUT|DELETE /api/campanhas/:id/mapas/:mapa`, `PUT|GET /api/campanhas/:id/mapas/:mapa/arquivos/{imagem|nevoa|memoria}` (tipo conferido pelos bytes; névoa e memória só PNG), `GET /api/campanhas/:id/jogadores` e `PUT /api/campanhas/:id/jogadores/:slot` (fotos dos 5 jogadores no R2).
+  - Controle otimista com `WHERE versao = ?`; a versão anterior vai para `snapshots` no máximo uma vez por hora, por mapa.
+  - As chaves de arquivo precisam ser do próprio mapa e existir no R2; um mapa de outra campanha responde 404.
+  - As fotos das criaturas continuam dentro do estado (data URL, como na v1), com limite de 1 MB por estado.
+- **Import de `.nevoa`** com uma campanha aberta: mostra antes um **resumo só com números** (mapas, paredes, criaturas, notas, luzes, fotos, tamanho), não abre nenhum mapa e envia tudo para a nuvem pela fila. É o caminho do B-1. A fidelidade é coberta por um teste com um arquivo sintético no formato exato da v1, com todos os campos.
+- **Ainda não feito (sob demanda):** regra de ciclo de vida no R2 para apagar versões órfãs de névoa e memória (precisa da conta Cloudflare), restaurar um snapshot pela interface e o `.nevoa` semanal por Cron.
+
 ## 7. Backlog e pendências
 
 **Pendências de arquitetura:** nenhuma em aberto. Arquitetura **aprovada em 08/12/2026**, e a fase 0 foi iniciada.
@@ -336,12 +354,12 @@ O editor da v1 foi reescrito em módulos TypeScript sobre o motor. A marcação 
 5. A conferência é **"às cegas"**: o import mostra só um resumo (nº de mapas, paredes, criaturas, pins e tamanho), sem renderizar os mapas.
 6. Administradores da conta Cloudflare não navegam nos dados dessa campanha (D1 e R2) pelo painel. Quem não é membro da campanha não a vê pela aplicação.
 
-**Procedimento (após a fase 3):**
+**Procedimento (o import ficou pronto na fase 3; falta só a produção existir):**
 
 1. Na v1, o mestre usa **"⬇ Todos"** e gera o `.nevoa`.
-2. Ele faz login em **produção** e cria a campanha.
-3. Usa **"Importar .nevoa"**. O arquivo é lido no navegador dele e enviado direto para o D1 e o R2 de produção.
-4. Confere o resumo e, se quiser, abre a campanha (só ele) para validar.
+2. Ele faz login em **produção** e cria a campanha (em **Conta**).
+3. No editor, escolhe a campanha no seletor de espaço (**☁ <campanha>**) e usa **"⬆ Importar"**. O arquivo é lido no navegador dele e enviado direto para o D1 e o R2 de produção.
+4. Antes de importar, o editor mostra só um resumo com números; nenhum mapa é aberto. Depois, se quiser, o mestre abre os mapas (só ele) para validar.
 5. A v1 continua instalada como fallback até a primeira sessão bem-sucedida na nuvem. Depois, o mestre decide se apaga o `.nevoa` ou o guarda como backup pessoal.
 
 > As demais campanhas não têm essas restrições. O fluxo recomendado é criá-las direto em produção, mas podem passar pelo ambiente local quando necessário.

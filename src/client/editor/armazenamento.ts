@@ -8,8 +8,12 @@
  */
 import type { EstadoMapa } from '../../motor';
 
-const BANCO = 'nevoa-de-guerra-cloud';
+/** Banco do espaço "neste navegador" (mapas só locais). */
+export const BANCO_LOCAL = 'nevoa-de-guerra-cloud';
+/** Cada campanha tem o próprio banco, que funciona como cache offline dela (fase 3). */
+export const bancoDaCampanha = (id: string): string => `nevoa-campanha-${id}`;
 const LOJA = 's';
+let banco = BANCO_LOCAL;
 
 export interface Meta {
   order: string[];
@@ -25,9 +29,18 @@ export interface RegistroDeMapa extends EstadoMapa {
 
 let conexao: Promise<IDBDatabase> | null = null;
 
+/** Troca o banco em uso (espaço local ou cache de uma campanha). */
+export function usarBanco(nome: string): void {
+  if (nome === banco) return;
+  const antiga = conexao;
+  conexao = null;
+  banco = nome;
+  void antiga?.then((db) => db.close()).catch(() => undefined);
+}
+
 function abrir(): Promise<IDBDatabase> {
   conexao ??= new Promise((ok, falha) => {
-    const r = indexedDB.open(BANCO, 1);
+    const r = indexedDB.open(banco, 1);
     r.onupgradeneeded = () => r.result.createObjectStore(LOJA);
     r.onsuccess = () => ok(r.result);
     r.onerror = () => {

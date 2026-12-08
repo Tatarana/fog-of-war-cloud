@@ -37,4 +37,4 @@ INSERT INTO mapas (id, campanha_id, nome, ordem, largura, altura, estado_json, i
      "crit": [{"id":"k1","name":"Esqueleto","kind":"monster","x":750,"y":350,"show":false,"scale":1,"torch":false,"cold":true}],
      "grid": {"px":50,"ox":0,"oy":0,"pl":10,"objs":[],"lights":[],"pins":[]}
    }'),
-   'campanhas/c-cripta/mapas/m-salao/imagem/salao.svg', 1767225600000);
+   'campanhas/c-cripta/mapas/m-salao/imagem/5376eb4122c95a268382920aa0c3b6d1d835aab60476e944cd24aa6553eb4b3a', 1767225600000);

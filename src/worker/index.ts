@@ -12,6 +12,16 @@ import {
 } from './campanhas';
 import { baixarImagem, conectarAoVivo, enviarImagem } from './ao-vivo';
 import { ambienteDeDesenvolvimento, entrarDev, listarUsuariosDev } from './dev';
+import {
+  apagarMapa,
+  baixarArquivo,
+  enviarArquivo,
+  gravarJogador,
+  gravarMapa,
+  listarJogadores,
+  listarMapas,
+  verMapa,
+} from './mapas';
 import { googleConfigurado, iniciarGoogle, retornoGoogle } from './google';
 import { ErroHttp, encontrarRota, erro, json, origemPermitida, rota, type Rota } from './http';
 import {
@@ -95,6 +105,30 @@ const AUTENTICADAS: Rota<Contexto>[] = [
   ),
   rota('POST', '/api/campanhas/:id/link-aberto', ({ env, req, usuario }, p) =>
     alternarLinkAberto(env, req, p['id']!, usuario),
+  ),
+  rota('GET', '/api/campanhas/:id/mapas', ({ env, usuario }, p) =>
+    listarMapas(env, p['id']!, usuario),
+  ),
+  rota('GET', '/api/campanhas/:id/mapas/:mapa', ({ env, usuario }, p) =>
+    verMapa(env, p['id']!, p['mapa']!, usuario),
+  ),
+  rota('PUT', '/api/campanhas/:id/mapas/:mapa', ({ env, req, usuario }, p) =>
+    gravarMapa(env, req, p['id']!, p['mapa']!, usuario),
+  ),
+  rota('DELETE', '/api/campanhas/:id/mapas/:mapa', ({ env, usuario }, p) =>
+    apagarMapa(env, p['id']!, p['mapa']!, usuario),
+  ),
+  rota('PUT', '/api/campanhas/:id/mapas/:mapa/arquivos/:tipo', ({ env, req, usuario }, p) =>
+    enviarArquivo(env, req, p['id']!, p['mapa']!, p['tipo']!, usuario),
+  ),
+  rota('GET', '/api/campanhas/:id/mapas/:mapa/arquivos/:tipo', ({ env, usuario }, p) =>
+    baixarArquivo(env, p['id']!, p['mapa']!, p['tipo']!, usuario),
+  ),
+  rota('GET', '/api/campanhas/:id/jogadores', ({ env, usuario }, p) =>
+    listarJogadores(env, p['id']!, usuario),
+  ),
+  rota('PUT', '/api/campanhas/:id/jogadores/:slot', ({ env, req, usuario }, p) =>
+    gravarJogador(env, req, p['id']!, p['slot']!, usuario),
   ),
   rota('GET', '/api/convites/:token', ({ env, usuario }, p) =>
     verConvite(env, p['token']!, usuario),

@@ -316,15 +316,7 @@ function parar(motivo = ''): void {
 }
 
 /** Mostra os controles se houver login e alguma campanha em que o usuário seja dono ou mestre. */
-export async function ligarTransmissao(): Promise<void> {
-  let eu: RespostaEu;
-  try {
-    const r = await fetch('/api/eu', { credentials: 'same-origin' });
-    if (!r.ok) return; // sem login (ou sem rede): o editor segue só local
-    eu = (await r.json()) as RespostaEu;
-  } catch {
-    return;
-  }
+export function ligarTransmissao(eu: RespostaEu): void {
   const minhas = eu.campanhas.filter((c) => c.papel !== 'jogador');
   if (!minhas.length) return;
   const sel = lista('aoVivoCampanha');
@@ -344,4 +336,10 @@ export async function ligarTransmissao(): Promise<void> {
   addEventListener('pagehide', () => {
     if (ativo) enviar({ tipo: 'pausa' });
   });
+}
+
+/** Sugere transmitir para a campanha cujo espaço está aberto (se não estiver transmitindo). */
+export function sugerirCampanha(id: string): void {
+  const sel = lista('aoVivoCampanha');
+  if (!ativo && [...sel.options].some((o) => o.value === id)) sel.value = id;
 }
