@@ -1,0 +1,254 @@
+/**
+ * Página de conta (fase 2): entrar, ver e criar campanhas, convidar pessoas e aceitar convites.
+ * Link de convite: /conta.html?convite=<token>.
+ */
+import type {
+  CampanhaResumo,
+  InfoConvite,
+  Membro,
+  RespostaConvite,
+  RespostaEu,
+  UsuarioDev,
+} from '../../shared/api';
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`Elemento não encontrado: #${id}`);
+  return el as T;
+};
+
+/** Cria um elemento com texto (nunca HTML), para não interpretar nomes vindos da API. */
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  texto = '',
+  classe = '',
+): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (texto) e.textContent = texto;
+  if (classe) e.className = classe;
+  return e;
+}
+
+class ErroApi extends Error {
+  constructor(
+    readonly status: number,
+    mensagem: string,
+  ) {
+    super(mensagem);
+  }
+}
+
+async function api<T>(caminho: string, metodo = 'GET', corpo?: unknown): Promise<T> {
+  const r = await fetch(caminho, {
+    method: metodo,
+    credentials: 'same-origin',
+    headers: corpo !== undefined ? { 'Content-Type': 'application/json' } : {},
+    ...(corpo !== undefined ? { body: JSON.stringify(corpo) } : {}),
+  });
+  if (r.status === 204) return undefined as T;
+  const dados = (await r.json().catch(() => ({}))) as T & { erro?: string };
+  if (!r.ok) throw new ErroApi(r.status, dados.erro ?? `HTTP ${r.status}`);
+  return dados;
+}
+
+function avisar(texto: string | null): void {
+  const a = $('aviso');
+  a.hidden = !texto;
+  a.textContent = texto ?? '';
+}
+
+const NOME_PAPEL: Record<string, string> = { dono: 'dono', mestre: 'mestre', jogador: 'jogador' };
+const tokenDoConvite = (): string | null => new URLSearchParams(location.search).get('convite');
+
+/* ---------- entrar ---------- */
+
+async function mostrarEntrada(): Promise<void> {
+  $('entrar').hidden = false;
+  try {
+    const usuarios = await api<UsuarioDev[]>('/api/auth/dev');
+    const caixa = $('devUsuarios');
+    caixa.replaceChildren(
+      ...usuarios.map((u) => {
+        const b = el('button', `${u.nome} (${u.email})`);
+        b.onclick = async () => {
+          b.disabled = true;
+          try {
+            await api('/api/auth/dev/entrar', 'POST', { email: u.email });
+            location.reload();
+          } catch (e) {
+            avisar((e as Error).message);
+            b.disabled = false;
+          }
+        };
+        return b;
+      }),
+    );
+    $('dev').hidden = !usuarios.length;
+  } catch {
+    // Fora do ambiente local a rota não existe: só o Google.
+  }
+}
+
+/* ---------- convite ---------- */
+
+async function mostrarConvite(token: string): Promise<void> {
+  const sec = $('convite');
+  sec.hidden = false;
+  try {
+    const c = await api<InfoConvite>(`/api/convites/${encodeURIComponent(token)}`);
+    const validade = new Date(c.expiraEm).toLocaleDateString('pt-BR');
+    $('conviteTexto').textContent = c.jaMembro
+      ? `Você já participa de "${c.campanha.nome}".`
+      : `Você foi convidado para "${c.campanha.nome}" como ${NOME_PAPEL[c.papel]}. Válido até ${validade}.`;
+    const b = $<HTMLButtonElement>('aceitar');
+    b.hidden = c.jaMembro;
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        await api(`/api/convites/${encodeURIComponent(token)}/aceitar`, 'POST');
+        history.replaceState(null, '', '/conta.html');
+        location.reload();
+      } catch (e) {
+        avisar((e as Error).message);
+        b.disabled = false;
+      }
+    };
+  } catch (e) {
+    $('conviteTexto').textContent =
+      e instanceof ErroApi && e.status === 404
+        ? 'Este convite é inválido, expirou ou já foi usado.'
+        : (e as Error).message;
+    $('aceitar').hidden = true;
+  }
+}
+
+/* ---------- campanhas ---------- */
+
+function linkDeConvite(token: string): string {
+  return `${location.origin}/conta.html?convite=${encodeURIComponent(token)}`;
+}
+
+async function convidar(
+  c: CampanhaResumo,
+  papel: 'mestre' | 'jogador',
+  destino: HTMLElement,
+): Promise<void> {
+  try {
+    const r = await api<RespostaConvite>(`/api/campanhas/${c.id}/convites`, 'POST', { papel });
+    const link = linkDeConvite(r.token);
+    const validade = new Date(r.expiraEm).toLocaleDateString('pt-BR');
+    const caixa = el('div');
+    const texto = el(
+      'p',
+      `Convite de ${papel} (1 uso, até ${validade}). Envie este link à pessoa:`,
+      'mut',
+    );
+    const l = el('div', link, 'link');
+    const copiar = el('button', 'Copiar link');
+    copiar.onclick = async () => {
+      await navigator.clipboard.writeText(link);
+      copiar.textContent = 'Copiado ✓';
+    };
+    caixa.append(texto, l, copiar);
+    destino.replaceChildren(caixa);
+  } catch (e) {
+    avisar((e as Error).message);
+  }
+}
+
+async function carregarMembros(c: CampanhaResumo, destino: HTMLElement): Promise<void> {
+  const membros = await api<Membro[]>(`/api/campanhas/${c.id}/membros`);
+  const ul = el('ul', '', 'membros');
+  for (const m of membros) {
+    const li = el('li', `${m.nome} · ${m.email} · ${NOME_PAPEL[m.papel]}`);
+    if (c.papel === 'dono' && m.papel !== 'dono') {
+      const rem = el('button', 'remover');
+      rem.onclick = async () => {
+        if (!confirm(`Remover ${m.nome} da campanha?`)) return;
+        try {
+          await api(`/api/campanhas/${c.id}/membros/${m.usuarioId}`, 'DELETE');
+          await carregarMembros(c, destino);
+        } catch (e) {
+          avisar((e as Error).message);
+        }
+      };
+      li.append(rem);
+    }
+    ul.append(li);
+  }
+  destino.replaceChildren(el('h3', 'Membros'), ul);
+}
+
+function cartao(c: CampanhaResumo): HTMLLIElement {
+  const li = el('li', '', 'campanha');
+  const topo = el('div', '', 'topo');
+  const titulo = el('strong', c.nome);
+  topo.append(titulo, el('span', NOME_PAPEL[c.papel], 'papel'));
+  li.append(topo);
+  if (c.papel === 'jogador') return li;
+
+  const det = el('div', '', 'detalhes');
+  const acoes = el('div', '', 'linha');
+  const resultado = el('div');
+  const membros = el('div');
+  const bj = el('button', 'Convidar jogador');
+  bj.onclick = () => void convidar(c, 'jogador', resultado);
+  acoes.append(bj);
+  if (c.papel === 'dono') {
+    const bm = el('button', 'Convidar mestre');
+    bm.onclick = () => void convidar(c, 'mestre', resultado);
+    acoes.append(bm);
+  }
+  const bv = el('button', 'Ver membros');
+  bv.onclick = () => void carregarMembros(c, membros).catch((e: Error) => avisar(e.message));
+  acoes.append(bv);
+  det.append(acoes, resultado, membros);
+  li.append(det);
+  return li;
+}
+
+function mostrarCampanhas(eu: RespostaEu): void {
+  $('campanhas').hidden = false;
+  $('lista').replaceChildren(...eu.campanhas.map(cartao));
+  $('vazio').hidden = eu.campanhas.length > 0;
+  const form = $<HTMLFormElement>('nova');
+  form.hidden = !eu.podeCriarCampanha;
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const nome = $<HTMLInputElement>('novaNome').value;
+    try {
+      await api('/api/campanhas', 'POST', { nome });
+      location.reload();
+    } catch (erro) {
+      avisar((erro as Error).message);
+    }
+  };
+}
+
+/* ---------- início ---------- */
+
+async function iniciar(): Promise<void> {
+  let eu: RespostaEu;
+  try {
+    eu = await api<RespostaEu>('/api/eu');
+  } catch (e) {
+    if (e instanceof ErroApi && e.status === 401) {
+      if (tokenDoConvite()) avisar('Entre para aceitar o convite.');
+      await mostrarEntrada();
+      return;
+    }
+    avisar(`Não consegui falar com o servidor: ${(e as Error).message}`);
+    return;
+  }
+  $('quem').hidden = false;
+  $('nome').textContent = eu.usuario.nome;
+  $('sair').onclick = async () => {
+    await api('/api/sair', 'POST').catch(() => undefined);
+    location.reload();
+  };
+  const token = tokenDoConvite();
+  if (token) await mostrarConvite(token);
+  mostrarCampanhas(eu);
+}
+
+void iniciar();

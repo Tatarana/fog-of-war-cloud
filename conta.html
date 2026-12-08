@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Links de convite levam um token: não vazar pelo Referer. -->
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#211a12" />
+    <title>Névoa de Guerra · conta</title>
+    <link rel="icon" href="/icone.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/client/conta/estilo.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1><a href="/">Névoa de Guerra</a></h1>
+        <div id="quem" hidden><span id="nome"></span> <button id="sair">Sair</button></div>
+      </header>
+
+      <p id="aviso" class="aviso" hidden></p>
+
+      <section id="entrar" hidden>
+        <h2>Entrar</h2>
+        <button id="google" disabled title="Chega com a conta Google do grupo">
+          Entrar com Google (em breve)
+        </button>
+        <div id="dev" hidden>
+          <h3>Ambiente local: entrar como…</h3>
+          <p class="mut">Usuários fictícios do seed. Só existe na máquina de desenvolvimento.</p>
+          <div id="devUsuarios" class="linha"></div>
+        </div>
+      </section>
+
+      <section id="convite" hidden>
+        <h2>Convite</h2>
+        <p id="conviteTexto"></p>
+        <button id="aceitar">Entrar na campanha</button>
+      </section>
+
+      <section id="campanhas" hidden>
+        <h2>Suas campanhas</h2>
+        <ul id="lista" class="campanhas"></ul>
+        <p id="vazio" class="mut" hidden>
+          Você ainda não participa de nenhuma campanha. Peça um convite ao mestre.
+        </p>
+        <form id="nova" class="linha" hidden>
+          <input id="novaNome" maxlength="80" placeholder="Nome da nova campanha" required />
+          <button type="submit">Criar campanha</button>
+        </form>
+      </section>
+    </main>
+    <script type="module" src="/src/client/conta/main.ts"></script>
+  </body>
+</html>

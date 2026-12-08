@@ -13,7 +13,15 @@ export default defineConfig({
         plugins: [
           cloudflareTest(async () => ({
             wrangler: { configPath: './wrangler.jsonc' },
-            miniflare: { bindings: { TEST_MIGRATIONS: await readD1Migrations('./migrations') } },
+            miniflare: {
+              bindings: {
+                TEST_MIGRATIONS: await readD1Migrations('./migrations'),
+                // Valores fixos para os testes não dependerem do .dev.vars de quem roda.
+                DEV_LOGIN: '1',
+                ADMIN_EMAILS: 'dono@dev.local, Admin2@Dev.Local',
+                APP_URL: 'http://localhost',
+              },
+            },
           })),
         ],
         test: {

@@ -236,7 +236,7 @@ Se virar problema (por exemplo, com tablets dos jogadores), a evolução é envi
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | 0 · Base ✅ (concluída em 08/12/2026)                                         | Estrutura do repositório, ambiente local ([ambiente-local.md](ambiente-local.md)), porte do motor de visão da v1 para módulos TS com testes | 1–2 sem.    |
 | 1 · PWA do mestre 🟡 (editor pronto em 08/12/2026; falta o deploy em preview) | Editor da v1 rodando como PWA (ainda com IndexedDB), deploy em ambiente de preview                                                          | 3–5 dias    |
-| 2 · Login + sala + telas                                                      | OAuth Google, convites, Durable Object, pareamento, link aberto, frames filtrados, perfil jogador. **É o maior ganho para a mesa**          | ~2–3 sem.   |
+| 2 · Login + sala + telas 🟡 (em andamento)                                    | OAuth Google, convites, Durable Object, pareamento, link aberto, frames filtrados, perfil jogador. **É o maior ganho para a mesa**          | ~2–3 sem.   |
 | 3 · Nuvem dos mapas                                                           | D1 + R2, sync em segundo plano, import de `.nevoa`                                                                                          | ~2 sem.     |
 | 4 · Conteúdo por tela                                                         | Mapa/camadas/handout por tela e histórico                                                                                                   | sob demanda |
 
@@ -283,6 +283,24 @@ O editor da v1 foi reescrito em módulos TypeScript sobre o motor. A marcação 
   - fotos e nomes vindos de arquivos importados são escapados antes de ir para o HTML.
 - **Importação de `.nevoa`:** o editor já importa arquivos da v1. A campanha restrita (decisão 14, B-1) **não** pode ser importada aqui, nem no ambiente local nem no preview; ela só vai direto para produção, na fase 3.
 - **Falta para fechar a fase 1:** criar os recursos remotos de preview e o deploy por CI, que dependem da conta Cloudflare do grupo (decisão 13).
+
+### 6.3 Fase 2 em andamento
+
+| Etapa                                                             | Situação                                                     |
+| ----------------------------------------------------------------- | ------------------------------------------------------------ |
+| Sessões (cookie `__Host-sessao`, hash no D1, 30 dias deslizantes) | ✅ `src/worker/sessoes.ts`                                   |
+| CSRF (`Origin` obrigatório em toda alteração)                     | ✅ `src/worker/http.ts`                                      |
+| Login de desenvolvimento com trava dupla                          | ✅ `src/worker/dev.ts`                                       |
+| Campanhas, membros e convites (com auditoria em `eventos`)        | ✅ `src/worker/campanhas.ts`, página `/conta.html`           |
+| Login Google (Arctic, PKCE, `state`, `nonce`)                     | A fazer. Callback em `/api/auth/google/callback`             |
+| Sala ao vivo com papéis, frames filtrados e reconexão             | A fazer                                                      |
+| Pareamento de telas, link aberto e página `/tela`                 | A fazer (precisa de uma migration para os códigos pendentes) |
+| Perfil jogador no tablet                                          | A fazer                                                      |
+
+- **Rotas da API:** `GET /api/eu`, `POST /api/sair`, `POST /api/sair-de-todos`, `POST /api/campanhas`, `GET /api/campanhas/:id`, `GET /api/campanhas/:id/membros`, `DELETE /api/campanhas/:id/membros/:usuario`, `POST /api/campanhas/:id/convites`, `GET /api/convites/:token`, `POST /api/convites/:token/aceitar`. Os formatos estão em `src/shared/api.ts`.
+- **Quem não é membro** recebe 404 (não 403), para não revelar que a campanha existe.
+- **Convites:** link `/conta.html?convite=<token>` (a página não envia `Referer`). Quem já é membro mantém o papel; o limite de usos é garantido por um `UPDATE` condicional.
+- **Bootstrap:** e-mails em `ADMIN_EMAILS` podem criar campanhas e viram donos delas.
 
 ## 7. Backlog e pendências
 

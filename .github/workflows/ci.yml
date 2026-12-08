@@ -1,0 +1,60 @@
+# CI: confere tudo a cada push e pull request. O deploy em preview fica DESLIGADO até a conta Cloudflare
+# do grupo existir (docs/deploy.md). Para ligar: segredos CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID e a
+# variável de repositório DEPLOY_PREVIEW = true.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: Lint, tipos, testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      # O projeto exige npm 12 (docs/ambiente-local.md §2).
+      - run: npm install -g npm@12
+      - run: npm ci
+      # O .dev.vars é ignorado no git; o modelo basta para gerar os tipos e rodar os testes.
+      - run: cp .dev.vars.example .dev.vars
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  deploy-preview:
+    name: Deploy em preview
+    needs: verificar
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_PREVIEW == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: preview
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_ENV: preview
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install -g npm@12
+      - run: npm ci
+      # Migrations sempre antes do código novo (local → preview → produção).
+      - run: npx wrangler d1 migrations apply DB --remote --env preview
+      - run: npm run build
+      - run: npx wrangler deploy

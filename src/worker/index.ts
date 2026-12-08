@@ -1,9 +1,28 @@
+import type { Usuario } from '../shared/api';
 import { ID_MESA, MESA_DIAGNOSTICO } from '../shared/limites';
+import {
+  aceitarConvite,
+  criarCampanha,
+  criarConvite,
+  eu,
+  listarMembros,
+  removerMembro,
+  verCampanha,
+  verConvite,
+} from './campanhas';
+import { entrarDev, listarUsuariosDev } from './dev';
+import { ErroHttp, encontrarRota, erro, json, origemPermitida, rota, type Rota } from './http';
+import { cookieApagado, revogarSessao, revogarTodas, sessaoAtual } from './sessoes';
 
 export { Mesa } from './mesa';
 
-const json = (dados: unknown, status = 200): Response =>
-  Response.json(dados, { status, headers: { 'Cache-Control': 'no-store' } });
+interface Contexto {
+  req: Request;
+  env: Env;
+  url: URL;
+  /** Usuário logado; rotas autenticadas só rodam com ele presente. */
+  usuario: Usuario;
+}
 
 /** Confere se os três recursos da Cloudflare respondem: D1, R2 e Durable Object. */
 async function saude(env: Env): Promise<Response> {
@@ -20,19 +39,79 @@ async function saude(env: Env): Promise<Response> {
   });
 }
 
+/** Rotas que exigem login. */
+const AUTENTICADAS: Rota<Contexto>[] = [
+  rota('GET', '/api/eu', ({ env, usuario }) => eu(env, usuario)),
+  rota('POST', '/api/sair', async ({ env, req }) => {
+    await revogarSessao(env, req);
+    return json({ ok: true }, 200, { 'Set-Cookie': cookieApagado() });
+  }),
+  rota('POST', '/api/sair-de-todos', async ({ env, usuario }) => {
+    await revogarTodas(env, usuario.id);
+    return json({ ok: true }, 200, { 'Set-Cookie': cookieApagado() });
+  }),
+  rota('POST', '/api/campanhas', ({ env, req, usuario }) => criarCampanha(env, req, usuario)),
+  rota('GET', '/api/campanhas/:id', ({ env, usuario }, p) => verCampanha(env, p['id']!, usuario)),
+  rota('GET', '/api/campanhas/:id/membros', ({ env, usuario }, p) =>
+    listarMembros(env, p['id']!, usuario),
+  ),
+  rota('DELETE', '/api/campanhas/:id/membros/:usuario', ({ env, usuario }, p) =>
+    removerMembro(env, p['id']!, p['usuario']!, usuario),
+  ),
+  rota('POST', '/api/campanhas/:id/convites', ({ env, req, usuario }, p) =>
+    criarConvite(env, req, p['id']!, usuario),
+  ),
+  rota('GET', '/api/convites/:token', ({ env, usuario }, p) =>
+    verConvite(env, p['token']!, usuario),
+  ),
+  rota('POST', '/api/convites/:token/aceitar', ({ env, usuario }, p) =>
+    aceitarConvite(env, p['token']!, usuario),
+  ),
+];
+
+async function atender(req: Request, env: Env): Promise<Response> {
+  const url = new URL(req.url);
+  const { pathname } = url;
+
+  if (!origemPermitida(req)) return erro(403, 'Origem não permitida.');
+
+  if (pathname === '/api/saude' && req.method === 'GET') return saude(env);
+  if (pathname === '/api/auth/dev' && req.method === 'GET') return listarUsuariosDev(env, url);
+  if (pathname === '/api/auth/dev/entrar' && req.method === 'POST') return entrarDev(env, req, url);
+
+  const ws = /^\/api\/mesas\/([^/]+)\/ws$/.exec(pathname);
+  if (ws) {
+    const id = ws[1] ?? '';
+    if (!ID_MESA.test(id)) return erro(400, 'Mesa inválida.');
+    return env.MESA.getByName(id).fetch(req);
+  }
+
+  const achada = encontrarRota(AUTENTICADAS, req.method, url);
+  if (achada === 'metodo') return erro(405, 'Método não permitido.');
+  if (!achada) return erro(404, 'Não encontrado.');
+
+  const sessao = await sessaoAtual(env, req);
+  if (!sessao) return erro(401, 'Faça login.');
+  const resposta = await achada.rota.executar(
+    { req, env, url, usuario: sessao.usuario },
+    achada.params,
+  );
+  if (sessao.renovarCookie && !resposta.headers.has('Set-Cookie')) {
+    const r = new Response(resposta.body, resposta);
+    r.headers.append('Set-Cookie', sessao.renovarCookie);
+    return r;
+  }
+  return resposta;
+}
+
 export default {
-  async fetch(request, env): Promise<Response> {
-    const { pathname } = new URL(request.url);
-
-    if (pathname === '/api/saude' && request.method === 'GET') return saude(env);
-
-    const ws = /^\/api\/mesas\/([^/]+)\/ws$/.exec(pathname);
-    if (ws) {
-      const id = ws[1] ?? '';
-      if (!ID_MESA.test(id)) return json({ erro: 'Mesa inválida.' }, 400);
-      return env.MESA.getByName(id).fetch(request);
+  async fetch(req, env): Promise<Response> {
+    try {
+      return await atender(req, env);
+    } catch (e) {
+      if (e instanceof ErroHttp) return erro(e.status, e.message);
+      console.error(e);
+      return erro(500, 'Erro interno.');
     }
-
-    return json({ erro: 'Não encontrado.' }, 404);
   },
 } satisfies ExportedHandler<Env>;

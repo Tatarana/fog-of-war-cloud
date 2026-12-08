@@ -28,7 +28,8 @@ function serviceWorker(): Plugin {
           !f.startsWith('.') &&
           !f.endsWith('.map') &&
           !f.endsWith('.html') &&
-          !f.includes('diagnostico'),
+          !f.includes('diagnostico') &&
+          !f.includes('conta'),
       );
       const arquivos = ['/', ...doEditor.map((f) => '/' + f), ...PUBLICOS];
       const modelo = readFileSync(resolve(import.meta.dirname, 'src/sw/sw.js'), 'utf8');
@@ -57,6 +58,7 @@ export default defineConfig({
           input: {
             editor: resolve(import.meta.dirname, 'index.html'),
             diagnostico: resolve(import.meta.dirname, 'diagnostico.html'),
+            conta: resolve(import.meta.dirname, 'conta.html'),
           },
         },
       },

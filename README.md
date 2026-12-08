@@ -5,6 +5,8 @@ Versão cloud do [Névoa de Guerra](https://github.com/Tatarana/fog-of-war), uma
 O mestre controla o mapa no notebook. Uma ou mais TVs e monitores, além dos tablets dos jogadores, mostram em tempo real só o que os personagens podem ver.
 
 > **Status:** fase 1 em andamento. O editor do mestre (o da v1, reescrito em TypeScript sobre o motor portado) roda em `/` como PWA: salva no navegador, pode ser instalado como app e abre sem internet. Falta publicar no ambiente de preview, o que depende da conta Cloudflare do grupo. A página de diagnóstico do ambiente ficou em `/diagnostico.html`.
+>
+> **Fase 2 em andamento:** sessões, login de desenvolvimento, campanhas, membros e convites já funcionam (página `/conta.html`). Faltam o login Google, a sala ao vivo com papéis e as telas.
 
 ## Começando
 
@@ -30,3 +32,4 @@ npm run dev
 
 - [Arquitetura cloud](docs/arquitetura-cloud.md): decisões, Cloudflare, armazenamento, autenticação e segurança, roadmap.
 - [Ambiente local](docs/ambiente-local.md): como rodar e testar na sua máquina.
+- [Deploy](docs/deploy.md): CI, criação dos recursos na Cloudflare e publicação em preview e produção.

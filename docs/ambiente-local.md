@@ -155,18 +155,19 @@ npm run db:shell -- "SELECT id, nome FROM campanhas"
 
 ## 7. Autenticação no ambiente local (fase 2)
 
-Haverá duas opções, que podem coexistir.
+Duas opções, que podem coexistir. A página é **http://localhost:5173/conta.html**.
 
 ### 7.1 Login de desenvolvimento (padrão)
 
 - Botão **"Entrar como… (dev)"**, com os usuários do seed: `dono@dev.local`, `mestre@dev.local` e `jogador@dev.local`. No seed eles já existem com o provedor `dev`.
 - A sessão criada é **real** (mesma tabela `sessoes`, mesmo cookie), então autorização, convites e papéis são testados de verdade.
-- **Trava dupla:** a rota só existe quando `DEV_LOGIN=1` **e** o host da requisição é `localhost` ou `127.0.0.1`. Em preview e produção, `DEV_LOGIN` não é definido, e um teste automatizado garante que a rota responde 404 nesses ambientes. Identidades com provedor `dev` são recusadas fora do ambiente local.
+- **Trava dupla** (implementada em `src/worker/dev.ts`): a rota só existe quando `DEV_LOGIN=1` **e** o host da requisição é `localhost`, `127.0.0.1` ou o túnel temporário (`*.trycloudflare.com`). Em preview e produção, `DEV_LOGIN` não é definido, e os testes garantem que a rota responde 404 fora de um host local. Sessões de usuários só com identidade `dev` são recusadas fora do ambiente local.
+- **Rede local por IP** (ex.: `http://192.168.0.10:5173`) não serve para login: o cookie `__Host-sessao` é `Secure`, e o navegador só o aceita em HTTPS ou em `localhost`. Para tablet ou celular, use o túnel.
 
 ### 7.2 Google real (opcional)
 
 1. No Google Cloud Console, crie um client OAuth "Web" **exclusivo de desenvolvimento** (separado do de produção).
-2. Cadastre o redirect `http://localhost:5173/auth/google/callback`. O Google aceita `http://localhost` para desenvolvimento.
+2. Cadastre o redirect `http://localhost:5173/api/auth/google/callback`. O Google aceita `http://localhost` para desenvolvimento.
 3. Preencha `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `.dev.vars`.
 
 URLs do `cloudflared` (`*.trycloudflare.com`) mudam a cada execução e **não** servem como redirect do Google. Pelo túnel, use o login de desenvolvimento.
@@ -206,21 +207,21 @@ Na fase 2, o pareamento de tela e o modo "link aberto" vão funcionar nos três 
 | **preview**    | `nevoa-preview.<subdominio>.workers.dev` | D1 e R2 **separados** de produção | Google (client de preview)  |
 | **production** | `nevoa.<subdominio>.workers.dev`         | D1 e R2 de produção               | Google (client de produção) |
 
-- Os ambientes preview e production serão adicionados ao `wrangler.jsonc` quando os recursos remotos forem criados (fim da fase 1, depende da conta Cloudflare do grupo). Hoje só existe a configuração local, com `database_id` de placeholder.
+- Os ambientes `preview` e `production` já estão no `wrangler.jsonc`, com ids de placeholder até a conta Cloudflare do grupo existir ([deploy.md](deploy.md)).
 - **PWA:** em `npm run dev` o service worker não é registrado. Para testar a instalação e o uso sem internet, use `npm run preview` (http://localhost:4173), abra uma vez, pare o servidor e recarregue.
-- O deploy em preview e produção será feito por CI (GitHub Actions) com token de API de permissão mínima. Nada de deploy manual em produção a partir da máquina local.
+- O deploy em preview e produção é feito pelo CI (GitHub Actions) com token de API de permissão mínima; o passo a passo está em [deploy.md](deploy.md). Nada de deploy manual em produção a partir da máquina local.
 - Migrations sempre passam por **local → preview → produção**, nessa ordem.
 
 ## 11. Solução de problemas
 
-| Sintoma                                                     | Causa provável                                        | Ação                                                                                           |
-| ----------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `npm install` falha com "reading 'edgesOut'"                | npm 11.x                                              | `npm install -g npm@12`                                                                        |
-| Aviso "install scripts blocked" após atualizar dependências | npm 12 bloqueia scripts não aprovados                 | `npm install-scripts ls` e, se for `esbuild`/`workerd`, `npm install-scripts approve <pacote>` |
-| `npm run typecheck` diz que os tipos estão desatualizados   | `wrangler.jsonc` ou `.dev.vars` mudou                 | `npm run cf-typegen`                                                                           |
-| A TV na rede local não conecta                              | Firewall do Windows                                   | Liberar a porta 5173 para a rede privada                                                       |
-| O Vite recusa o host do túnel                               | `server.allowedHosts`                                 | Já liberado para `.trycloudflare.com` no `vite.config.ts`                                      |
-| O banco local está inconsistente                            | Migration alterada depois de aplicada                 | `npm run db:reset` (migrations já publicadas nunca são editadas; cria-se uma nova)             |
-| O login Google falha localmente **(fase 2)**                | Redirect URI diferente de `http://localhost:5173/...` | Conferir o client OAuth "dev" e a porta                                                        |
-| O preview (4173) mostra uma versão antiga do editor         | Service worker do build anterior                      | Recarregar uma vez (a versão nova assume sozinha) ou limpar o site no DevTools → Application   |
-| A janela dos jogadores não abre                             | Bloqueio de pop-up do navegador                       | Permitir pop-ups para o endereço do editor                                                     |
+| Sintoma                                                     | Causa provável                                                             | Ação                                                                                           |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `npm install` falha com "reading 'edgesOut'"                | npm 11.x                                                                   | `npm install -g npm@12`                                                                        |
+| Aviso "install scripts blocked" após atualizar dependências | npm 12 bloqueia scripts não aprovados                                      | `npm install-scripts ls` e, se for `esbuild`/`workerd`, `npm install-scripts approve <pacote>` |
+| `npm run typecheck` diz que os tipos estão desatualizados   | `wrangler.jsonc` ou `.dev.vars` mudou                                      | `npm run cf-typegen`                                                                           |
+| A TV na rede local não conecta                              | Firewall do Windows                                                        | Liberar a porta 5173 para a rede privada                                                       |
+| O Vite recusa o host do túnel                               | `server.allowedHosts`                                                      | Já liberado para `.trycloudflare.com` no `vite.config.ts`                                      |
+| O banco local está inconsistente                            | Migration alterada depois de aplicada                                      | `npm run db:reset` (migrations já publicadas nunca são editadas; cria-se uma nova)             |
+| O login Google falha localmente **(fase 2)**                | Redirect URI diferente de `http://localhost:5173/api/auth/google/callback` | Conferir o client OAuth "dev" e a porta                                                        |
+| O preview (4173) mostra uma versão antiga do editor         | Service worker do build anterior                                           | Recarregar uma vez (a versão nova assume sozinha) ou limpar o site no DevTools → Application   |
+| A janela dos jogadores não abre                             | Bloqueio de pop-up do navegador                                            | Permitir pop-ups para o endereço do editor                                                     |
