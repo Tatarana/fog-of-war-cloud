@@ -1,8 +1,9 @@
 # CI: confere tudo a cada push e pull request. Só existe o ambiente de PRODUÇÃO (os testes são locais).
-# O deploy NUNCA roda sozinho: um administrador dispara em Actions → CI → "Run workflow" (branch main).
+# Deploy: todo push na main (ou "Run workflow" na main) prepara um deploy que FICA PARADO esperando
+# aprovação no environment "production" (Settings → Environments → Required reviewers).
 # Ele também fica desligado até a variável de repositório DEPLOY_PRODUCAO = true e os segredos
-# CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID existirem (docs/deploy.md).
-# (Repositório privado no plano gratuito do GitHub não tem "Required reviewers"; o disparo manual faz esse papel.)
+# CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID existirem no environment (docs/deploy.md).
+# Pull requests (inclusive de forks) só rodam "verificar" e nunca recebem segredos.
 name: CI
 
 on:
@@ -42,8 +43,12 @@ jobs:
   deploy-producao:
     name: Deploy em produção
     needs: verificar
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.DEPLOY_PRODUCAO == 'true'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.DEPLOY_PRODUCAO == 'true'
     runs-on: ubuntu-latest
+    # O environment exige aprovação manual antes de qualquer passo (e guarda os segredos da Cloudflare).
+    environment:
+      name: production
+      url: https://fog-of-war.fog-of-war.workers.dev
     timeout-minutes: 15
     concurrency:
       group: deploy-producao

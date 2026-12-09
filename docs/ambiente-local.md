@@ -6,7 +6,7 @@
 
 1. **Um comando para subir tudo.** `npm run dev` sobe o front, o Worker (API), o Durable Object da mesa, o D1 e o R2, **todos locais**.
 2. **100% offline por padrão.** O desenvolvimento local não precisa de conta Cloudflare nem de internet. Os serviços da Cloudflare são emulados pelo próprio runtime de produção (`workerd`, via Wrangler/Miniflare).
-3. **Nunca tocar dados de produção** a partir da máquina local. Não há ambiente de preview: os testes são todos locais, e só o CI publica em produção (disparado manualmente).
+3. **Nunca tocar dados de produção** a partir da máquina local. Não há ambiente de preview: os testes são todos locais, e só o CI publica em produção (após aprovação de um revisor).
 4. **Mesmo código em todo lugar.** A diferença entre local e produção fica só na configuração (`wrangler.jsonc` com o ambiente `production` e secrets).
 5. **Windows como plataforma principal.** Os comandos funcionam em PowerShell, e também em macOS/Linux.
 6. **Campanhas reais.**
@@ -210,7 +210,7 @@ Só dois (decisão de 09/12/2026): **local** para desenvolver e testar, e **prod
 
 - O ambiente `production` está no `wrangler.jsonc`, com o id do banco como placeholder até ele ser criado ([deploy.md](deploy.md)). A configuração do topo do arquivo é a do ambiente local.
 - **PWA:** em `npm run dev` o service worker não é registrado. Para testar a instalação e o uso sem internet, use `npm run preview` (http://localhost:4173), abra uma vez, pare o servidor e recarregue. (Apesar do nome, é o build de produção servido **localmente**, não um ambiente remoto.)
-- O deploy em produção é feito pelo CI (GitHub Actions), com token de API de permissão mínima, e só quando um administrador dispara manualmente; o passo a passo está em [deploy.md](deploy.md). Nada de deploy manual a partir da máquina local.
+- O deploy em produção é feito pelo CI (GitHub Actions), com token de API de permissão mínima, e só depois que um revisor aprova o deploy no environment `production`; o passo a passo está em [deploy.md](deploy.md). Nada de deploy manual a partir da máquina local.
 - Migrations sempre passam por **local → produção**: testadas no ambiente local antes do push.
 
 ## 11. Solução de problemas

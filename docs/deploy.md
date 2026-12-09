@@ -32,14 +32,15 @@ O Durable Object `Mesa` é criado sozinho no primeiro deploy (migration `v1` do 
    - Account → Workers R2 Storage: Edit
    - Account → Account Settings: Read
    - Account Resources: só a conta do grupo.
-2. No GitHub (`Tatarana/fog-of-war-cloud`), em **Settings → Secrets and variables → Actions**:
-   - aba **Secrets**: `CLOUDFLARE_API_TOKEN` = o token (colado direto no GitHub, nunca em chat ou arquivo);
-   - aba **Secrets**: `CLOUDFLARE_ACCOUNT_ID` = o id da conta (no painel, em **Workers & Pages**, coluna da direita);
-   - aba **Variables**: `DEPLOY_PRODUCAO` = `true`.
+2. No GitHub (`Tatarana/fog-of-war-cloud`, repositório público), em **Settings → Environments → New environment**, crie `production`:
+   - marque **Required reviewers** e adicione quem pode aprovar deploys (pelo menos 1 administrador; com 2, marque também **Prevent self-review** se quiser que um aprove o push do outro);
+   - em **Deployment branches and tags**, escolha **Selected branches and tags** e adicione `main`;
+   - em **Environment secrets**: `CLOUDFLARE_API_TOKEN` = o token (colado direto no GitHub, nunca em chat ou arquivo) e `CLOUDFLARE_ACCOUNT_ID` = o id da conta (no painel, em **Workers & Pages**, coluna da direita).
+3. Em **Settings → Secrets and variables → Actions → Variables**, crie a variável de repositório `DEPLOY_PRODUCAO` = `true`. Ela é a chave geral: com outro valor (ou apagada), nenhum deploy é sequer preparado.
 
-**Para publicar:** em **Actions → CI → Run workflow**, branch `main`. O CI roda todas as verificações, aplica as migrations no D1 de produção e publica em `https://fog-of-war.fog-of-war.workers.dev`. Push no `main` só verifica; nunca publica.
+**Para publicar:** todo push na `main` (ou **Actions → CI → Run workflow** na `main`) roda as verificações e deixa o job **Deploy em produção** parado em _Waiting for review_. Um revisor abre o run, clica em **Review deployments → production → Approve and deploy**, e só então o CI aplica as migrations no D1 de produção e publica em `https://fog-of-war.fog-of-war.workers.dev`. Sem aprovação, o deploy expira em 30 dias sem fazer nada.
 
-> O repositório é privado numa conta gratuita do GitHub, que não tem "Required reviewers" em ambientes. O disparo manual faz o papel da aprovação: só quem tem acesso de escrita ao repositório consegue disparar.
+> Os segredos ficam no environment, então só um job aprovado os recebe. Pull requests (inclusive de forks) rodam apenas as verificações, sem segredo nenhum.
 
 ## 3. Segredos do Worker
 
