@@ -1,13 +1,15 @@
 # CI: confere tudo a cada push e pull request. Só existe o ambiente de PRODUÇÃO (os testes são locais).
-# O deploy fica DESLIGADO até a conta Cloudflare do grupo estar pronta (docs/deploy.md). Para ligar: segredos
-# CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID e a variável de repositório DEPLOY_PRODUCAO = true.
-# O ambiente "production" do GitHub deve exigir a aprovação de um administrador antes de cada deploy.
+# O deploy NUNCA roda sozinho: um administrador dispara em Actions → CI → "Run workflow" (branch main).
+# Ele também fica desligado até a variável de repositório DEPLOY_PRODUCAO = true e os segredos
+# CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID existirem (docs/deploy.md).
+# (Repositório privado no plano gratuito do GitHub não tem "Required reviewers"; o disparo manual faz esse papel.)
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,11 +42,9 @@ jobs:
   deploy-producao:
     name: Deploy em produção
     needs: verificar
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_PRODUCAO == 'true'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.DEPLOY_PRODUCAO == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Com "Required reviewers" no ambiente, o deploy espera a aprovação de um administrador.
-    environment: production
     concurrency:
       group: deploy-producao
       cancel-in-progress: false

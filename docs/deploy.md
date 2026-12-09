@@ -2,7 +2,7 @@
 
 **Status:** em preparação desde 09/12/2026, ainda sem deploy. Conta, subdomínio (`fog-of-war`), banco D1 e `wrangler.jsonc` prontos.
 
-**Ambientes:** só **local** e **produção** (decisão de 09/12/2026). Não há preview: cada versão é testada no ambiente local antes de ir para a mesa. Por isso o deploy de produção espera a **aprovação de um administrador** no GitHub.
+**Ambientes:** só **local** e **produção** (decisão de 09/12/2026). Não há preview: cada versão é testada no ambiente local antes de ir para a mesa. Por isso o deploy de produção **nunca roda sozinho**: um administrador dispara manualmente no GitHub.
 
 O deploy é sempre feito pelo **CI** (`.github/workflows/ci.yml`), nunca da máquina de alguém. O CI roda formatação, lint, tipos, testes e build a cada push e pull request. O job de deploy existe, mas fica **desligado** até os passos abaixo serem feitos.
 
@@ -32,13 +32,14 @@ O Durable Object `Mesa` é criado sozinho no primeiro deploy (migration `v1` do 
    - Account → Workers R2 Storage: Edit
    - Account → Account Settings: Read
    - Account Resources: só a conta do grupo.
-2. No GitHub (`Tatarana/fog-of-war-cloud`), em **Settings → Environments**, criar o ambiente **`production`** e marcar **Required reviewers** com os administradores.
-3. Em **Settings → Secrets and variables → Actions**:
-   - segredo `CLOUDFLARE_API_TOKEN` = o token (colado direto no GitHub, nunca em chat ou arquivo);
-   - segredo `CLOUDFLARE_ACCOUNT_ID` = o id da conta (no painel, na página da conta);
-   - variável `DEPLOY_PRODUCAO` = `true`.
+2. No GitHub (`Tatarana/fog-of-war-cloud`), em **Settings → Secrets and variables → Actions**:
+   - aba **Secrets**: `CLOUDFLARE_API_TOKEN` = o token (colado direto no GitHub, nunca em chat ou arquivo);
+   - aba **Secrets**: `CLOUDFLARE_ACCOUNT_ID` = o id da conta (no painel, em **Workers & Pages**, coluna da direita);
+   - aba **Variables**: `DEPLOY_PRODUCAO` = `true`.
 
-A partir daí, cada push no `main` que passar nas verificações fica **esperando aprovação**. Aprovado, o CI aplica as migrations no D1 de produção e publica em `https://fog-of-war.fog-of-war.workers.dev`.
+**Para publicar:** em **Actions → CI → Run workflow**, branch `main`. O CI roda todas as verificações, aplica as migrations no D1 de produção e publica em `https://fog-of-war.fog-of-war.workers.dev`. Push no `main` só verifica; nunca publica.
+
+> O repositório é privado numa conta gratuita do GitHub, que não tem "Required reviewers" em ambientes. O disparo manual faz o papel da aprovação: só quem tem acesso de escrita ao repositório consegue disparar.
 
 ## 3. Segredos do Worker
 
