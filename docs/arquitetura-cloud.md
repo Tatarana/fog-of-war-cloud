@@ -8,22 +8,23 @@ Documentos relacionados: [ambiente-local.md](ambiente-local.md).
 
 ## 0. Decisões tomadas
 
-| #   | Decisão                                                                                                                                                                                                                          | Consequência                                                        |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| 1   | Uso **só do nosso grupo**, sem uso público no curto ou médio prazo                                                                                                                                                               | Sem multi-tenant, planos ou cobrança. Free tier basta               |
-| 2   | **Mesa presencial** com 1 ou mais TVs e monitores. No futuro, cada tela pode exibir um conteúdo diferente                                                                                                                        | Tempo real 1 mestre → N telas. Modelo com **configuração por tela** |
-| 3   | Provedor: **Cloudflare** (Workers, Durable Objects, D1, R2), escolhido por custo e encaixe técnico. Comparativo no [Anexo A](#anexo-a-comparativo-de-provedores)                                                                 | Custo esperado de US$ 0/mês, com teto de US$ 5                      |
-| 4   | Armazenamento: **D1 = fonte da verdade**, **R2 = binários**, **Durable Object = só sessão ao vivo**                                                                                                                              | Guardar a campanha dentro do Durable Object foi **descartado**      |
-| 5   | Login **somente via OAuth**: **Google agora**, Apple opcional no futuro (exige Apple Developer, US$ 99/ano)                                                                                                                      | Sem senha e sem código por e-mail                                   |
-| 6   | **OAuth próprio no Worker** (não usar Cloudflare Access)                                                                                                                                                                         | Usuários, identidades e sessões no D1                               |
-| 7   | **Visão das TVs autenticada por padrão (pareamento)**, com **desligamento de emergência pelo mestre**                                                                                                                            | Modo "link aberto" para a mesa não parar                            |
-| 8   | **Perfil "jogador"**: vê no próprio tablet a **mesma visão das TVs** (só leitura, zoom/pan próprio)                                                                                                                              | Não muda o motor de visão                                           |
-| 9   | A v1 não é alterada; o código cloud vive em `fog-of-war-cloud`                                                                                                                                                                   | O código do motor de visão será **portado** da v1                   |
-| 10  | Biblioteca de OAuth: **Arctic**, com sessões próprias no D1                                                                                                                                                                      | Ver §5.2                                                            |
-| 11  | Endereço: **subdomínio gratuito `*.workers.dev`** por enquanto. Domínio próprio fica para depois                                                                                                                                 | Ver §3.1                                                            |
-| 12  | Contas Cloudflare e Google Cloud **do grupo**, com 2FA e **pelo menos 2 administradores**                                                                                                                                        | Ninguém sozinho tranca o grupo para fora                            |
-| 13  | Ordem do roadmap confirmada: **login + sala + telas antes da nuvem dos mapas**                                                                                                                                                   | §6                                                                  |
-| 14  | Campanhas reais: o fluxo recomendado é **criar direto em produção**. Passar pelo ambiente local é permitido. **Exceção:** a campanha existente da v1 nunca passa pelo ambiente local (o responsável pelo projeto não deve vê-la) | Item B-1 do backlog (§7)                                            |
+| #   | Decisão                                                                                                                                                                                                                          | Consequência                                                                          |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 1   | Uso **só do nosso grupo**, sem uso público no curto ou médio prazo                                                                                                                                                               | Sem multi-tenant, planos ou cobrança. Free tier basta                                 |
+| 2   | **Mesa presencial** com 1 ou mais TVs e monitores. No futuro, cada tela pode exibir um conteúdo diferente                                                                                                                        | Tempo real 1 mestre → N telas. Modelo com **configuração por tela**                   |
+| 3   | Provedor: **Cloudflare** (Workers, Durable Objects, D1, R2), escolhido por custo e encaixe técnico. Comparativo no [Anexo A](#anexo-a-comparativo-de-provedores)                                                                 | Custo esperado de US$ 0/mês, com teto de US$ 5                                        |
+| 4   | Armazenamento: **D1 = fonte da verdade**, **R2 = binários**, **Durable Object = só sessão ao vivo**                                                                                                                              | Guardar a campanha dentro do Durable Object foi **descartado**                        |
+| 5   | Login **somente via OAuth**: **Google agora**, Apple opcional no futuro (exige Apple Developer, US$ 99/ano)                                                                                                                      | Sem senha e sem código por e-mail                                                     |
+| 6   | **OAuth próprio no Worker** (não usar Cloudflare Access)                                                                                                                                                                         | Usuários, identidades e sessões no D1                                                 |
+| 7   | **Visão das TVs autenticada por padrão (pareamento)**, com **desligamento de emergência pelo mestre**                                                                                                                            | Modo "link aberto" para a mesa não parar                                              |
+| 8   | **Perfil "jogador"**: vê no próprio tablet a **mesma visão das TVs** (só leitura, zoom/pan próprio)                                                                                                                              | Não muda o motor de visão                                                             |
+| 9   | A v1 não é alterada; o código cloud vive em `fog-of-war-cloud`                                                                                                                                                                   | O código do motor de visão será **portado** da v1                                     |
+| 10  | Biblioteca de OAuth: **Arctic**, com sessões próprias no D1                                                                                                                                                                      | Ver §5.2                                                                              |
+| 11  | Endereço: **subdomínio gratuito `*.workers.dev`** por enquanto. Domínio próprio fica para depois                                                                                                                                 | Ver §3.1                                                                              |
+| 12  | Contas Cloudflare e Google Cloud **do grupo**, com 2FA e **pelo menos 2 administradores**                                                                                                                                        | Ninguém sozinho tranca o grupo para fora                                              |
+| 13  | Ordem do roadmap confirmada: **login + sala + telas antes da nuvem dos mapas**                                                                                                                                                   | §6                                                                                    |
+| 14  | Campanhas reais: o fluxo recomendado é **criar direto em produção**. Passar pelo ambiente local é permitido. **Exceção:** a campanha existente da v1 nunca passa pelo ambiente local (o responsável pelo projeto não deve vê-la) | Item B-1 do backlog (§7)                                                              |
+| 15  | **Só dois ambientes: local e produção** (09/12/2026). Sem preview: tudo é testado localmente. Recursos na Cloudflare chamados **`fog-of-war`**                                                                                   | Deploy de produção pelo CI com aprovação de um administrador ([deploy.md](deploy.md)) |
 
 ## 1. Ponto de partida (v1)
 
@@ -109,8 +110,7 @@ Custo esperado: **US$ 0/mês**, ou US$ 5 (Workers Paid) se o limite diário de r
 ### 3.1 Endereço: `*.workers.dev` (decisão 11)
 
 - É o **subdomínio gratuito da própria Cloudflare**, não do GitHub. Toda conta Cloudflare escolhe um subdomínio, e cada Worker publicado ganha o endereço `https://<nome-do-worker>.<subdominio-da-conta>.workers.dev`. Exemplos ilustrativos:
-  - produção: `nevoa.mesa-do-grupo.workers.dev`
-  - preview: `nevoa-preview.mesa-do-grupo.workers.dev`
+  - produção: `fog-of-war.mesa-do-grupo.workers.dev` (é o único ambiente remoto; os testes são locais)
 - HTTPS e certificado são automáticos e gratuitos. Não há DNS para configurar.
 - O `workers.dev` está na _Public Suffix List_: cookies de um Worker não vazam para outros Workers do mesmo domínio. O cookie `__Host-sessao` funciona normalmente.
 - **Não é o GitHub Pages.** O GitHub Pages só serve arquivos estáticos e não roda o Worker, o Durable Object nem a API. O GitHub entra apenas como repositório do código e como CI (GitHub Actions) que faz o deploy na Cloudflare.
@@ -232,13 +232,13 @@ Se virar problema (por exemplo, com tablets dos jogadores), a evolução é envi
 
 ## 6. Roadmap (após aprovação)
 
-| Fase                                                                          | Entrega                                                                                                                                     | Esforço     |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| 0 · Base ✅ (concluída em 08/12/2026)                                         | Estrutura do repositório, ambiente local ([ambiente-local.md](ambiente-local.md)), porte do motor de visão da v1 para módulos TS com testes | 1–2 sem.    |
-| 1 · PWA do mestre 🟡 (editor pronto em 08/12/2026; falta o deploy em preview) | Editor da v1 rodando como PWA (ainda com IndexedDB), deploy em ambiente de preview                                                          | 3–5 dias    |
-| 2 · Login + sala + telas 🟡 (em andamento)                                    | OAuth Google, convites, Durable Object, pareamento, link aberto, frames filtrados, perfil jogador. **É o maior ganho para a mesa**          | ~2–3 sem.   |
-| 3 · Nuvem dos mapas ✅ (08/12/2026)                                           | D1 + R2, sync em segundo plano, import de `.nevoa`                                                                                          | ~2 sem.     |
-| 4 · Conteúdo por tela                                                         | Mapa/camadas/handout por tela e histórico                                                                                                   | sob demanda |
+| Fase                                                                              | Entrega                                                                                                                                     | Esforço     |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| 0 · Base ✅ (concluída em 08/12/2026)                                             | Estrutura do repositório, ambiente local ([ambiente-local.md](ambiente-local.md)), porte do motor de visão da v1 para módulos TS com testes | 1–2 sem.    |
+| 1 · PWA do mestre ✅ (editor pronto em 08/12/2026; o deploy virou só de produção) | Editor da v1 rodando como PWA (ainda com IndexedDB)                                                                                         | 3–5 dias    |
+| 2 · Login + sala + telas 🟡 (em andamento)                                        | OAuth Google, convites, Durable Object, pareamento, link aberto, frames filtrados, perfil jogador. **É o maior ganho para a mesa**          | ~2–3 sem.   |
+| 3 · Nuvem dos mapas ✅ (08/12/2026)                                               | D1 + R2, sync em segundo plano, import de `.nevoa`                                                                                          | ~2 sem.     |
+| 4 · Conteúdo por tela                                                             | Mapa/camadas/handout por tela e histórico                                                                                                   | sob demanda |
 
 ### 6.1 Motor portado na fase 0 (`src/motor`)
 
@@ -281,8 +281,8 @@ O editor da v1 foi reescrito em módulos TypeScript sobre o motor. A marcação 
   - a barra de espaço funciona nos textos das notas (na v1 ela era capturada pelo atalho de arrastar o mapa);
   - ligar ou desligar "revelar ao mover" e mudar o alcance recompõem a névoa na hora;
   - fotos e nomes vindos de arquivos importados são escapados antes de ir para o HTML.
-- **Importação de `.nevoa`:** o editor já importa arquivos da v1. A campanha restrita (decisão 14, B-1) **não** pode ser importada aqui, nem no ambiente local nem no preview; ela só vai direto para produção, na fase 3.
-- **Falta para fechar a fase 1:** criar os recursos remotos de preview e o deploy por CI, que dependem da conta Cloudflare do grupo (decisão 13).
+- **Importação de `.nevoa`:** o editor já importa arquivos da v1. A campanha restrita (decisão 14, B-1) **não** pode ser importada no ambiente local; ela só vai direto para produção.
+- **Deploy:** só há ambiente de produção (decisão 15); ver [deploy.md](deploy.md).
 
 ### 6.3 Fase 2
 
@@ -347,7 +347,7 @@ O editor da v1 foi reescrito em módulos TypeScript sobre o motor. A marcação 
 
 **Regras (inegociáveis, só para esta campanha):**
 
-1. A campanha **nunca** é carregada em ambiente local, em máquina de desenvolvimento nem no ambiente de preview. O responsável pelo projeto não deve ter acesso a ela.
+1. A campanha **nunca** é carregada em ambiente local nem em máquina de desenvolvimento. O responsável pelo projeto não deve ter acesso a ela.
 2. Ela **nunca** entra no repositório, em seeds, em fixtures de teste ou em issues e PRs (nem como captura de tela).
 3. O desenvolvimento e os testes do import usam **apenas arquivos `.nevoa` sintéticos**, gerados por script com mapas fictícios.
 4. Quem migra é **o mestre dono da campanha**, não quem desenvolve.

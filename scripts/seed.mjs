@@ -7,7 +7,7 @@ wrangler([
   'r2',
   'object',
   'put',
-  'nevoa-arquivos/campanhas/c-cripta/mapas/m-salao/imagem/5376eb4122c95a268382920aa0c3b6d1d835aab60476e944cd24aa6553eb4b3a',
+  'fog-of-war/campanhas/c-cripta/mapas/m-salao/imagem/5376eb4122c95a268382920aa0c3b6d1d835aab60476e944cd24aa6553eb4b3a',
   '--file',
   'seeds/arquivos/salao.png',
   '--content-type',

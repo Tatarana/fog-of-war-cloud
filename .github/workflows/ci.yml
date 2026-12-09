@@ -1,6 +1,7 @@
-# CI: confere tudo a cada push e pull request. O deploy em preview fica DESLIGADO até a conta Cloudflare
-# do grupo existir (docs/deploy.md). Para ligar: segredos CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID e a
-# variável de repositório DEPLOY_PREVIEW = true.
+# CI: confere tudo a cada push e pull request. Só existe o ambiente de PRODUÇÃO (os testes são locais).
+# O deploy fica DESLIGADO até a conta Cloudflare do grupo estar pronta (docs/deploy.md). Para ligar: segredos
+# CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID e a variável de repositório DEPLOY_PRODUCAO = true.
+# O ambiente "production" do GitHub deve exigir a aprovação de um administrador antes de cada deploy.
 name: CI
 
 on:
@@ -36,17 +37,21 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  deploy-preview:
-    name: Deploy em preview
+  deploy-producao:
+    name: Deploy em produção
     needs: verificar
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_PREVIEW == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_PRODUCAO == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: preview
+    # Com "Required reviewers" no ambiente, o deploy espera a aprovação de um administrador.
+    environment: production
+    concurrency:
+      group: deploy-producao
+      cancel-in-progress: false
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_ENV: preview
+      CLOUDFLARE_ENV: production
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -54,7 +59,7 @@ jobs:
           node-version: 24
       - run: npm install -g npm@12
       - run: npm ci
-      # Migrations sempre antes do código novo (local → preview → produção).
-      - run: npx wrangler d1 migrations apply DB --remote --env preview
+      # Migrations sempre antes do código novo (testadas antes no ambiente local).
+      - run: npx wrangler d1 migrations apply DB --remote --env production
       - run: npm run build
       - run: npx wrangler deploy

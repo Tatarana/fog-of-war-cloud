@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "nevoa",
+  "name": "fog-of-war",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
@@ -11,18 +11,18 @@
     "run_worker_first": ["/api/*"],
   },
 
-  // Fonte da verdade (decisão 4). O database_id real será preenchido ao criar o banco remoto.
+  // Fonte da verdade (decisão 4). Esta configuração do topo é a do ambiente LOCAL (o id não é usado).
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "nevoa",
+      "database_name": "fog-of-war",
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations",
     },
   ],
 
   // Binários: imagens de mapa, névoa, memória, fotos, backups (bucket privado).
-  "r2_buckets": [{ "binding": "ARQUIVOS", "bucket_name": "nevoa-arquivos" }],
+  "r2_buckets": [{ "binding": "ARQUIVOS", "bucket_name": "fog-of-war" }],
 
   // Sala ao vivo: 1 Durable Object por campanha, só estado efêmero.
   "durable_objects": {
@@ -30,38 +30,25 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Mesa"] }],
 
-  // Ambientes remotos (docs/deploy.md). Os ids são placeholders até a conta Cloudflare do grupo existir:
-  // ao criar os recursos, troque os zeros pelos ids reais. Bindings não são herdados; por isso se repetem.
+  // Produção (docs/deploy.md). Só existe este ambiente remoto: os testes são feitos no ambiente local.
+  // Bindings não são herdados do topo; por isso se repetem. O nome igual ao do topo mantém o endereço
+  // fog-of-war.<subdominio>.workers.dev.
   "env": {
-    "preview": {
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "nevoa-preview",
-          "database_id": "00000000-0000-0000-0000-000000000001",
-          "migrations_dir": "migrations",
-        },
-      ],
-      "r2_buckets": [{ "binding": "ARQUIVOS", "bucket_name": "nevoa-arquivos-preview" }],
-      "durable_objects": {
-        "bindings": [{ "name": "MESA", "class_name": "Mesa" }],
-      },
-      "vars": { "APP_URL": "https://nevoa-preview.SUBDOMINIO.workers.dev" },
-    },
     "production": {
+      "name": "fog-of-war",
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "nevoa-producao",
-          "database_id": "00000000-0000-0000-0000-000000000002",
+          "database_name": "fog-of-war",
+          "database_id": "cece213a-90fe-4c3d-b0b6-439fdb045a3e",
           "migrations_dir": "migrations",
         },
       ],
-      "r2_buckets": [{ "binding": "ARQUIVOS", "bucket_name": "nevoa-arquivos-producao" }],
+      "r2_buckets": [{ "binding": "ARQUIVOS", "bucket_name": "fog-of-war" }],
       "durable_objects": {
         "bindings": [{ "name": "MESA", "class_name": "Mesa" }],
       },
-      "vars": { "APP_URL": "https://nevoa-production.SUBDOMINIO.workers.dev" },
+      "vars": { "APP_URL": "https://fog-of-war.fog-of-war.workers.dev" },
     },
   },
 }

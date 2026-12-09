@@ -1,13 +1,13 @@
 # Ambiente local de desenvolvimento
 
-**Status:** v3 (08/12/2026). A base do ambiente foi validada na fase 0; o editor do mestre (fase 1) roda em `/`. Os itens marcados como **(fase 2)** dependem do login e ainda não existem.
+**Status:** v4 (09/12/2026). Fases 0 a 3 implementadas; ambientes reduzidos a local e produção.
 
 ## 1. Princípios
 
 1. **Um comando para subir tudo.** `npm run dev` sobe o front, o Worker (API), o Durable Object da mesa, o D1 e o R2, **todos locais**.
 2. **100% offline por padrão.** O desenvolvimento local não precisa de conta Cloudflare nem de internet. Os serviços da Cloudflare são emulados pelo próprio runtime de produção (`workerd`, via Wrangler/Miniflare).
-3. **Nunca tocar dados de produção** a partir da máquina local. Recursos remotos só com `--remote`, e apenas no ambiente de _preview_.
-4. **Mesmo código em todo lugar.** A diferença entre local, preview e produção fica só na configuração (`wrangler.jsonc` com ambientes e secrets).
+3. **Nunca tocar dados de produção** a partir da máquina local. Não há ambiente de preview: os testes são todos locais, e só o CI publica em produção (com aprovação).
+4. **Mesmo código em todo lugar.** A diferença entre local e produção fica só na configuração (`wrangler.jsonc` com o ambiente `production` e secrets).
 5. **Windows como plataforma principal.** Os comandos funcionam em PowerShell, e também em macOS/Linux.
 6. **Campanhas reais.**
    - O fluxo recomendado é criá-las **direto em produção**.
@@ -111,7 +111,7 @@ Para conferir o ambiente, abra **http://localhost:5173/diagnostico.html**:
 - a página deve mostrar ✓ em API, D1 (1 campanha, a "Cripta de Teste", fictícia), R2 e Sala ao vivo;
 - abra em duas abas e envie uma mensagem: ela deve aparecer na outra aba.
 
-> **Atenção:** o editor importa arquivos `.nevoa`. A campanha restrita (decisão 14 da arquitetura) **nunca** deve ser importada no ambiente local nem no preview.
+> **Atenção:** o editor importa arquivos `.nevoa`. A campanha restrita (decisão 14 da arquitetura) **nunca** deve ser importada no ambiente local.
 
 O `npm run db:reset` apaga o estado local, aplica todas as migrations e carrega o seed fictício.
 
@@ -161,7 +161,7 @@ Duas opções, que podem coexistir. A página é **http://localhost:5173/conta.h
 
 - Botão **"Entrar como… (dev)"**, com os usuários do seed: `dono@dev.local`, `mestre@dev.local` e `jogador@dev.local`. No seed eles já existem com o provedor `dev`.
 - A sessão criada é **real** (mesma tabela `sessoes`, mesmo cookie), então autorização, convites e papéis são testados de verdade.
-- **Trava dupla** (implementada em `src/worker/dev.ts`): a rota só existe quando `DEV_LOGIN=1` **e** o host da requisição é `localhost`, `127.0.0.1` ou o túnel temporário (`*.trycloudflare.com`). Em preview e produção, `DEV_LOGIN` não é definido, e os testes garantem que a rota responde 404 fora de um host local. Sessões de usuários só com identidade `dev` são recusadas fora do ambiente local.
+- **Trava dupla** (implementada em `src/worker/dev.ts`): a rota só existe quando `DEV_LOGIN=1` **e** o host da requisição é `localhost`, `127.0.0.1` ou o túnel temporário (`*.trycloudflare.com`). Em produção, `DEV_LOGIN` não é definido, e os testes garantem que a rota responde 404 fora de um host local. Sessões de usuários só com identidade `dev` são recusadas fora do ambiente local.
 - **Rede local por IP** (ex.: `http://192.168.0.10:5173`) não serve para login: o cookie `__Host-sessao` é `Secure`, e o navegador só o aceita em HTTPS ou em `localhost`. Para tablet ou celular, use o túnel.
 
 ### 7.2 Google real (opcional)
@@ -185,7 +185,7 @@ GOOGLE_CLIENT_SECRET=
 ```
 
 - `.dev.vars` **nunca** é versionado.
-- Em preview e produção, os mesmos nomes são definidos com `wrangler secret put`.
+- Em produção, os mesmos nomes são definidos com `wrangler secret put --env production`.
 - Nenhum segredo vai para o código do front.
 - Depois de adicionar uma variável, rode `npm run cf-typegen` para atualizar os tipos.
 
@@ -201,16 +201,17 @@ O pareamento de tela (`/tela.html` na TV) e o link aberto funcionam nos três ce
 
 ## 10. Ambientes
 
-| Ambiente       | Onde                                     | Dados                             | Login                       |
-| -------------- | ---------------------------------------- | --------------------------------- | --------------------------- |
-| **local**      | Máquina do desenvolvedor                 | `.wrangler/state` (descartável)   | Dev login e/ou Google "dev" |
-| **preview**    | `nevoa-preview.<subdominio>.workers.dev` | D1 e R2 **separados** de produção | Google (client de preview)  |
-| **production** | `nevoa.<subdominio>.workers.dev`         | D1 e R2 de produção               | Google (client de produção) |
+Só dois (decisão de 09/12/2026): **local** para desenvolver e testar, e **produção** para a mesa. Não há preview.
 
-- Os ambientes `preview` e `production` já estão no `wrangler.jsonc`, com ids de placeholder até a conta Cloudflare do grupo existir ([deploy.md](deploy.md)).
-- **PWA:** em `npm run dev` o service worker não é registrado. Para testar a instalação e o uso sem internet, use `npm run preview` (http://localhost:4173), abra uma vez, pare o servidor e recarregue.
-- O deploy em preview e produção é feito pelo CI (GitHub Actions) com token de API de permissão mínima; o passo a passo está em [deploy.md](deploy.md). Nada de deploy manual em produção a partir da máquina local.
-- Migrations sempre passam por **local → preview → produção**, nessa ordem.
+| Ambiente       | Onde                                | Dados                           | Login                       |
+| -------------- | ----------------------------------- | ------------------------------- | --------------------------- |
+| **local**      | Máquina do desenvolvedor            | `.wrangler/state` (descartável) | Dev login e/ou Google "dev" |
+| **production** | `fog-of-war.fog-of-war.workers.dev` | D1 e R2 `fog-of-war`            | Google (client de produção) |
+
+- O ambiente `production` está no `wrangler.jsonc`, com o id do banco como placeholder até ele ser criado ([deploy.md](deploy.md)). A configuração do topo do arquivo é a do ambiente local.
+- **PWA:** em `npm run dev` o service worker não é registrado. Para testar a instalação e o uso sem internet, use `npm run preview` (http://localhost:4173), abra uma vez, pare o servidor e recarregue. (Apesar do nome, é o build de produção servido **localmente**, não um ambiente remoto.)
+- O deploy em produção é feito pelo CI (GitHub Actions), com token de API de permissão mínima e aprovação de um administrador; o passo a passo está em [deploy.md](deploy.md). Nada de deploy manual a partir da máquina local.
+- Migrations sempre passam por **local → produção**: testadas no ambiente local antes do push.
 
 ## 11. Solução de problemas
 
@@ -223,5 +224,5 @@ O pareamento de tela (`/tela.html` na TV) e o link aberto funcionam nos três ce
 | O Vite recusa o host do túnel                               | `server.allowedHosts`                                                      | Já liberado para `.trycloudflare.com` no `vite.config.ts`                                      |
 | O banco local está inconsistente                            | Migration alterada depois de aplicada                                      | `npm run db:reset` (migrations já publicadas nunca são editadas; cria-se uma nova)             |
 | O login Google falha localmente **(fase 2)**                | Redirect URI diferente de `http://localhost:5173/api/auth/google/callback` | Conferir o client OAuth "dev" e a porta                                                        |
-| O preview (4173) mostra uma versão antiga do editor         | Service worker do build anterior                                           | Recarregar uma vez (a versão nova assume sozinha) ou limpar o site no DevTools → Application   |
+| O build local (4173) mostra uma versão antiga do editor     | Service worker do build anterior                                           | Recarregar uma vez (a versão nova assume sozinha) ou limpar o site no DevTools → Application   |
 | A janela dos jogadores não abre                             | Bloqueio de pop-up do navegador                                            | Permitir pop-ups para o endereço do editor                                                     |

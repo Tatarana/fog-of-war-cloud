@@ -1,83 +1,66 @@
 # Névoa de Guerra Cloud: deploy
 
-**Status:** preparado em 08/12/2026, ainda não executado. Depende da conta Cloudflare do grupo (decisão 13).
+**Status:** em preparação desde 09/12/2026, ainda sem deploy. Conta, subdomínio (`fog-of-war`), banco D1 e `wrangler.jsonc` prontos.
 
-O deploy é sempre feito pelo **CI** (`.github/workflows/ci.yml`), nunca da máquina de alguém. O CI já roda formatação, lint, tipos, testes e build a cada push e pull request. O job de deploy em preview existe, mas fica **desligado** até os passos abaixo serem feitos.
+**Ambientes:** só **local** e **produção** (decisão de 09/12/2026). Não há preview: cada versão é testada no ambiente local antes de ir para a mesa. Por isso o deploy de produção espera a **aprovação de um administrador** no GitHub.
+
+O deploy é sempre feito pelo **CI** (`.github/workflows/ci.yml`), nunca da máquina de alguém. O CI roda formatação, lint, tipos, testes e build a cada push e pull request. O job de deploy existe, mas fica **desligado** até os passos abaixo serem feitos.
+
+Todos os recursos na Cloudflare se chamam **`fog-of-war`**.
 
 ## 1. Uma vez: conta e recursos
 
-Quem faz: um dos administradores da conta do grupo.
+Quem faz: um administrador da conta do grupo, no painel (dash.cloudflare.com, em inglês). A busca do topo leva direto a cada tela.
 
-1. Criar a conta Cloudflare do grupo, com **2FA**, e convidar o segundo administrador (também com 2FA).
-2. Em **Workers & Pages**, escolher o subdomínio gratuito `<subdominio>.workers.dev` (decisão 11).
-3. Instalar e entrar no Wrangler numa máquina de administrador:
-
-   ```powershell
-   npx wrangler login
-   ```
-
-4. Criar os recursos de **preview**:
-
-   ```powershell
-   npx wrangler d1 create nevoa-preview
-   ```
-
-   ```powershell
-   npx wrangler r2 bucket create nevoa-arquivos-preview
-   ```
-
-5. Criar os recursos de **produção** (só quando for a hora de produção):
-
-   ```powershell
-   npx wrangler d1 create nevoa-producao
-   ```
-
-   ```powershell
-   npx wrangler r2 bucket create nevoa-arquivos-producao
-   ```
-
-6. No `wrangler.jsonc`, em `env.preview` (e depois `env.production`):
-   - trocar o `database_id` de placeholder (`...0001` / `...0002`) pelo id que o `d1 create` mostrou;
-   - trocar `SUBDOMINIO` em `APP_URL` pelo subdomínio escolhido.
+1. **Segurança:** 2FA ligado (ícone do perfil → **Profile → Authentication**) e um segundo administrador convidado (**Manage account → Settings → Members**, papel **Super Administrator**). Cada administrador com o próprio login, sem senha compartilhada.
+2. **Subdomínio:** **Build → Compute → Workers & Pages**. O endereço será `fog-of-war.fog-of-war.workers.dev` (worker `fog-of-war` no subdomínio `fog-of-war`).
+3. **R2:** **Build → Storage & databases → R2 object storage** e ativar o plano (exige cartão cadastrado, mesmo no gratuito).
+4. **Banco:** **Storage & databases → D1 SQL database → Create database**, nome `fog-of-war`. Copiar o **Database ID**.
+5. **Bucket:** **R2 object storage → Create bucket**, nome `fog-of-war`, privado (sem acesso público nem domínio).
+6. No `wrangler.jsonc`, em `env.production`:
+   - trocar o `database_id` de placeholder pelo **Database ID**;
+   - trocar `SUBDOMINIO` em `APP_URL` pelo subdomínio.
 7. Rodar `npm run cf-typegen` e commitar.
 
 O Durable Object `Mesa` é criado sozinho no primeiro deploy (migration `v1` do `wrangler.jsonc`).
 
-## 2. Uma vez: token do CI
+## 2. Uma vez: token do CI e GitHub
 
-1. Em **My Profile → API Tokens**, criar um token com **permissão mínima**:
+1. No painel da Cloudflare, ícone do perfil → **Profile → API Tokens → Create Token → Custom token**, com **permissão mínima**:
    - Account → Workers Scripts: Edit
    - Account → D1: Edit
    - Account → Workers R2 Storage: Edit
-   - restrito à conta do grupo.
-2. No GitHub, em **Settings → Secrets and variables → Actions**:
-   - segredo `CLOUDFLARE_API_TOKEN` = o token;
-   - segredo `CLOUDFLARE_ACCOUNT_ID` = o id da conta (painel da Cloudflare, coluna da direita);
-   - variável `DEPLOY_PREVIEW` = `true`.
-3. Em **Settings → Environments**, criar o ambiente `preview`. Opcional: exigir aprovação de um administrador.
+   - Account → Account Settings: Read
+   - Account Resources: só a conta do grupo.
+2. No GitHub (`Tatarana/fog-of-war-cloud`), em **Settings → Environments**, criar o ambiente **`production`** e marcar **Required reviewers** com os administradores.
+3. Em **Settings → Secrets and variables → Actions**:
+   - segredo `CLOUDFLARE_API_TOKEN` = o token (colado direto no GitHub, nunca em chat ou arquivo);
+   - segredo `CLOUDFLARE_ACCOUNT_ID` = o id da conta (no painel, na página da conta);
+   - variável `DEPLOY_PRODUCAO` = `true`.
 
-A partir daí, cada push no `main` que passar nas verificações aplica as migrations no D1 de preview e publica em `https://nevoa-preview.<subdominio>.workers.dev`.
+A partir daí, cada push no `main` que passar nas verificações fica **esperando aprovação**. Aprovado, o CI aplica as migrations no D1 de produção e publica em `https://fog-of-war.fog-of-war.workers.dev`.
 
-## 3. Segredos do Worker (fase 2)
+## 3. Segredos do Worker
 
-Quando o login Google existir, cadastrar em cada ambiente (nunca no repositório):
+Cadastrados uma vez, pelo painel (**Workers & Pages → fog-of-war → Settings → Variables and Secrets**) ou pelo Wrangler. Nunca no repositório.
 
 ```powershell
-npx wrangler secret put GOOGLE_CLIENT_ID --env preview
+npx wrangler secret put GOOGLE_CLIENT_ID --env production
 ```
 
 ```powershell
-npx wrangler secret put GOOGLE_CLIENT_SECRET --env preview
+npx wrangler secret put GOOGLE_CLIENT_SECRET --env production
 ```
 
 ```powershell
-npx wrangler secret put ADMIN_EMAILS --env preview
+npx wrangler secret put ADMIN_EMAILS --env production
 ```
 
-`DEV_LOGIN` **nunca** é definido em preview nem em produção.
+- O client OAuth de produção é separado do de desenvolvimento, com o redirect `https://fog-of-war.fog-of-war.workers.dev/api/auth/google/callback`.
+- `DEV_LOGIN` **nunca** é definido em produção.
 
-## 4. Produção
+## 4. Regras
 
-Ainda não há job de produção. Ele será adicionado quando a fase 2 estiver em preview, com aprovação manual obrigatória no ambiente `production` do GitHub. A ordem é sempre **local → preview → produção**, inclusive para migrations.
-
-> A campanha restrita (decisão 14, B-1) só entra em **produção**, migrada pelo mestre na fase 3. Nunca no preview.
+- Migrations: sempre testadas no ambiente local antes de ir para produção; nunca editar uma migration já aplicada.
+- Nada de `wrangler deploy` manual a partir da máquina local.
+- A campanha restrita (decisão 14, B-1) só entra em **produção**, migrada pelo próprio mestre.
