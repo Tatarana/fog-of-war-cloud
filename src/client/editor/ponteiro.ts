@@ -156,6 +156,8 @@ function aoPressionar(e: PointerEvent): void {
   } catch {
     /* ponteiro já liberado */
   }
+  // Texto selecionado na página faz o navegador iniciar um arrastar nativo e cancelar o ponteiro.
+  if (e.pointerType === 'mouse') getSelection()?.removeAllRanges();
   const p = posicao(e);
   ponteiros.set(e.pointerId, p);
   if (ponteiros.size === 2) {
@@ -379,7 +381,10 @@ function aoMover(e: PointerEvent): void {
 }
 
 function aoSoltar(e: PointerEvent): void {
-  const p = posicao(e);
+  // pointercancel (gesto do sistema, arrastar nativo) chega com coordenadas 0,0: nada que
+  // dependa do ponto final é aplicado; usa-se a última posição conhecida só para encerrar.
+  const cancelado = e.type === 'pointercancel';
+  const p = cancelado ? (ponteiros.get(e.pointerId) ?? posicao(e)) : posicao(e);
   ponteiros.delete(e.pointerId);
   if (ponteiros.size < 2) pinca = null;
   if (arrastandoVista && ponteiros.size === 0) arrastandoVista = null;
@@ -394,7 +399,9 @@ function aoSoltar(e: PointerEvent): void {
   if (arrastandoPin) {
     const P = E.pins[arrastandoPin.i];
     if (P) {
-      if (!arrastandoPin.moveu) {
+      if (cancelado) {
+        /* nem abre a nota nem rearma */
+      } else if (!arrastandoPin.moveu) {
         E.pinSelecionado = P;
         abrirNotas(true);
       } else if (P.kind !== 'room') P.fired = false;
@@ -406,7 +413,7 @@ function aoSoltar(e: PointerEvent): void {
   }
   if (arrastandoLuz) {
     const L = E.luzes[arrastandoLuz.i];
-    if (L && !arrastandoLuz.moveu) {
+    if (L && !arrastandoLuz.moveu && !cancelado) {
       guardarVetor();
       L.on = !L.on;
       renderizarLuzes();
@@ -419,7 +426,7 @@ function aoSoltar(e: PointerEvent): void {
     const m = paraMapa(E.vista, p);
     const a = I.inicioObjeto;
     const tam = Math.hypot(m.x - a.x, m.y - a.y);
-    if (tam * E.vista.s > 8) {
+    if (!cancelado && tam * E.vista.s > 8) {
       guardarVetor();
       E.objetos.push(
         lista('objShape').value === 'rect'
@@ -443,15 +450,19 @@ function aoSoltar(e: PointerEvent): void {
     salvarEmBreve();
   }
   if (I.inicioRetangulo) {
-    retangulo(camada(CAMADAS.nevoa), E.K, I.inicioRetangulo, paraMapa(E.vista, p), E.revelar);
-    E.nevoaMudou = true;
+    if (!cancelado) {
+      retangulo(camada(CAMADAS.nevoa), E.K, I.inicioRetangulo, paraMapa(E.vista, p), E.revelar);
+      E.nevoaMudou = true;
+      salvarEmBreve();
+    }
     I.inicioRetangulo = null;
     redesenhar();
-    salvarEmBreve();
   }
   if (I.inicioSegmento && pontoInicialSegmento) {
     const m = encaixar(E.vista, E.paredes, paraMapa(E.vista, p));
-    if (distancia(p, pontoInicialSegmento) > 8) {
+    if (cancelado) {
+      /* descarta a parede ou porta em andamento */
+    } else if (distancia(p, pontoInicialSegmento) > 8) {
       guardarVetor();
       E.paredes.push({
         a: [I.inicioSegmento.x, I.inicioSegmento.y],
@@ -474,7 +485,7 @@ function aoSoltar(e: PointerEvent): void {
   if (I.inicioGrid) {
     const m = paraMapa(E.vista, p);
     const lado = Math.max(Math.abs(m.x - I.inicioGrid.x), Math.abs(m.y - I.inicioGrid.y));
-    if (lado * E.vista.s > 8) {
+    if (!cancelado && lado * E.vista.s > 8) {
       E.gridPx = Math.round(lado * 10) / 10;
       E.gridOx = Math.min(I.inicioGrid.x, m.x) % E.gridPx;
       E.gridOy = Math.min(I.inicioGrid.y, m.y) % E.gridPx;
