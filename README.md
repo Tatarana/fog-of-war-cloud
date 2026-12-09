@@ -4,7 +4,7 @@ Versão cloud do [Névoa de Guerra](https://github.com/Tatarana/fog-of-war), uma
 
 O mestre controla o mapa no notebook. Uma ou mais TVs e monitores, além dos tablets dos jogadores, mostram em tempo real só o que os personagens podem ver.
 
-> **Status (09/12/2026):** fases 0 a 3 prontas no código. O editor do mestre roda como PWA, com mapas na nuvem e cache offline; há login (desenvolvimento e Google), campanhas, convites, transmissão ao vivo para TVs pareadas e tablets, e o link aberto de emergência. Falta publicar em produção (`https://fog-of-war.fog-of-war.workers.dev`), o que está em andamento: veja [deploy.md](docs/deploy.md). Não há ambiente de preview; os testes são locais.
+> **Status (09/12/2026):** fases 0 a 3 prontas no código. O editor do mestre roda como PWA, com mapas na nuvem e cache offline; há login (desenvolvimento e Google), campanhas, convites, transmissão ao vivo para TVs pareadas e tablets, e o link aberto de emergência. Publicado em produção em `https://fog-of-war.fog-of-war.workers.dev` (deploy pelo CI, com aprovação); falta configurar o login Google de produção: veja [deploy.md](docs/deploy.md). Não há ambiente de preview; os testes são locais.
 
 ## Começando
 

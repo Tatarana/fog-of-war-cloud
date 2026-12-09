@@ -26,25 +26,35 @@ O Durable Object `Mesa` é criado sozinho no primeiro deploy (migration `v1` do 
 
 ## 2. Uma vez: token do CI e GitHub
 
-1. No painel da Cloudflare, ícone do perfil → **Profile → API Tokens → Create Token → Custom token**, com **permissão mínima**:
-   - Account → Workers Scripts: Edit
-   - Account → D1: Edit
-   - Account → Workers R2 Storage: Edit
-   - Account → Account Settings: Read
-   - Account Resources: só a conta do grupo.
+1. No painel da Cloudflare, ícone do perfil → **Account settings → Account API tokens → Create a token** (token da conta, não do usuário), nome `fog-of-war-ci`, **Start from scratch (Custom)**, com permissão mínima no modelo novo de papéis (Metadata Read-only → Content Read-only → Editor → Admin):
+   - **Workers → Admin**, para todos os Workers da conta. Editor não cria Worker, e o primeiro deploy cria o `fog-of-war`. Durable Object e bindings (D1, R2) vêm junto com o papel do Worker.
+   - **D1 → Editor** (ou **Edit**, se só houver a permissão legada): para as migrations.
+   - Não use o template "Edit Cloudflare Workers" nem a permissão **Workers Scripts** (_Legacy_). R2 e Account Settings não são necessários.
+   - **Token expiration:** 1 ano (renovar e trocar o secret no GitHub). **Client IP address filtering:** vazio (os IPs do GitHub Actions mudam).
+   - Depois do primeiro deploy, reduza para **Workers → Editor** só no Worker `fog-of-war`.
 2. No GitHub (`Tatarana/fog-of-war-cloud`, repositório público), em **Settings → Environments → New environment**, crie `production`:
    - marque **Required reviewers** e adicione quem pode aprovar deploys (pelo menos 1 administrador; com 2, marque também **Prevent self-review** se quiser que um aprove o push do outro);
    - em **Deployment branches and tags**, escolha **Selected branches and tags** e adicione `main`;
    - em **Environment secrets**: `CLOUDFLARE_API_TOKEN` = o token (colado direto no GitHub, nunca em chat ou arquivo) e `CLOUDFLARE_ACCOUNT_ID` = o id da conta (no painel, em **Workers & Pages**, coluna da direita).
-3. Em **Settings → Secrets and variables → Actions → Variables**, crie a variável de repositório `DEPLOY_PRODUCAO` = `true`. Ela é a chave geral: com outro valor (ou apagada), nenhum deploy é sequer preparado.
+3. Em **Settings → Secrets and variables → Actions → Variables**, crie a variável **de repositório** (_Repository variables_, não _Environment variables_) `DEPLOY_PRODUCAO` = `true`. Ela é a chave geral: com outro valor (ou apagada), nenhum deploy é sequer preparado. Variável de environment não serve: o `if` do job é avaliado antes de entrar no environment.
+4. Em **Settings → Actions → General**: deixe **Workflow permissions** em leitura, marque **Require approval for all external contributors** e **não** marque "Require actions to be pinned to a full-length commit SHA" (o CI usa tags como `@v5`).
 
 **Para publicar:** todo push na `main` (ou **Actions → CI → Run workflow** na `main`) roda as verificações e deixa o job **Deploy em produção** parado em _Waiting for review_. Um revisor abre o run, clica em **Review deployments → production → Approve and deploy**, e só então o CI aplica as migrations no D1 de produção e publica em `https://fog-of-war.fog-of-war.workers.dev`. Sem aprovação, o deploy expira em 30 dias sem fazer nada.
 
 > Os segredos ficam no environment, então só um job aprovado os recebe. Pull requests (inclusive de forks) rodam apenas as verificações, sem segredo nenhum.
 
-## 3. Segredos do Worker
+## 3. Login Google (Google Cloud)
 
-Cadastrados uma vez, pelo painel (**Workers & Pages → fog-of-war → Settings → Variables and Secrets**) ou pelo Wrangler. Nunca no repositório.
+1. Em **console.cloud.google.com**, com uma conta com 2FA: **New project** `fog-of-war`.
+2. **Google Auth Platform → Get started**: nome `Névoa de Guerra`, e-mail de suporte, **Audience: External**. Sem logo (logo exige verificação). Os escopos (`openid`, `email`, `profile`) já vêm incluídos.
+3. **Audience:** o app fica em **Testing**. Publicar exige página inicial e política de privacidade (fica para quando houver domínio próprio). Em Testing, só os e-mails em **Test users** entram (até 100): adicione cada jogador antes do primeiro login. Pode aparecer o aviso de app não verificado; basta continuar.
+4. **Clients → Create client → Web application**, sem _JavaScript origins_, um para cada ambiente. O secret só aparece na criação:
+   - `fog-of-war dev`: redirect `http://localhost:5173/api/auth/google/callback`; ID e secret vão direto no `.dev.vars`.
+   - `fog-of-war prod`: redirect `https://fog-of-war.fog-of-war.workers.dev/api/auth/google/callback`; ID e secret vão nos segredos do Worker (§4).
+
+## 4. Segredos do Worker
+
+O Worker só existe depois do primeiro deploy aprovado (não crie pelo **Create application** do painel). Cadastrados uma vez, pelo painel (**Workers & Pages → fog-of-war → Settings → Variables and Secrets**) ou pelo Wrangler. Nunca no repositório.
 
 ```powershell
 npx wrangler secret put GOOGLE_CLIENT_ID --env production
@@ -58,10 +68,10 @@ npx wrangler secret put GOOGLE_CLIENT_SECRET --env production
 npx wrangler secret put ADMIN_EMAILS --env production
 ```
 
-- O client OAuth de produção é separado do de desenvolvimento, com o redirect `https://fog-of-war.fog-of-war.workers.dev/api/auth/google/callback`.
+- Todos como tipo **Secret**. Sem eles, a produção funciona, só não mostra o botão do Google.
 - `DEV_LOGIN` **nunca** é definido em produção.
 
-## 4. Regras
+## 5. Regras
 
 - Migrations: sempre testadas no ambiente local antes de ir para produção; nunca editar uma migration já aplicada.
 - Nada de `wrangler deploy` manual a partir da máquina local.
